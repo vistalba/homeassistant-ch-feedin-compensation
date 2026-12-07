@@ -305,6 +305,21 @@
     }
   },
   "exceptions": {
+    "hand_back_no_statistic": {
+      "message": "L'integrazione non ha ancora scritto una statistica (modalità demo?)."
+    },
+    "hand_back_no_target": {
+      "message": "Statistica {statistic_id} non trovata. Riportare prima la dashboard energia a una tariffa fissa o un'entità di prezzo."
+    },
+    "hand_back_not_resumed": {
+      "message": "Home Assistant non ha ancora registrato {statistic_id} dal ritorno. Riprovare dopo la prossima ora piena."
+    },
+    "hand_back_to_itself": {
+      "message": "Scegliere la statistica di Home Assistant, non quella dell'integrazione."
+    },
+    "hand_back_dashboard_in_use": {
+      "message": "La dashboard energia usa ancora la statistica dell'integrazione. Riportarla prima a una tariffa fissa o un'entità di prezzo."
+    },
     "energy_statistic_missing": {
       "message": "Nessuna statistica a lungo termine trovata per {entity}."
     },
@@ -363,6 +378,24 @@
     }
   },
   "services": {
+    "hand_back": {
+      "name": "Restituire a Home Assistant",
+      "description": "Dopo aver riportato la dashboard energia alla rimunerazione propria di Home Assistant: copia i valori dell'integrazione in quella statistica per il periodo non registrato e prosegue le somme, così la cronologia resta completa. Prova per impostazione predefinita.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Impianto",
+          "description": "L'impianto."
+        },
+        "statistic_id": {
+          "name": "Statistica di rimunerazione di Home Assistant",
+          "description": "Predefinita: la statistica attuale delle impostazioni, p. es. sensor.grid_export_compensation."
+        },
+        "dry_run": {
+          "name": "Prova",
+          "description": "Mostrare solo cosa cambierebbe."
+        }
+      }
+    },
     "backfill": {
       "name": "Ricalcolare",
       "description": "Ricalcola la statistica della rimunerazione per un periodo e la riscrive. Restituisce i totali vecchi e nuovi.",

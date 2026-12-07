@@ -305,6 +305,21 @@
     }
   },
   "exceptions": {
+    "hand_back_no_statistic": {
+      "message": "L'intégration n'a pas encore écrit de statistique (mode démo?)."
+    },
+    "hand_back_no_target": {
+      "message": "Statistique {statistic_id} introuvable. Remettez d'abord le tableau de bord énergie sur un tarif fixe ou une entité de prix."
+    },
+    "hand_back_not_resumed": {
+      "message": "Home Assistant n'a pas encore enregistré {statistic_id} depuis le retour. Réessayez après la prochaine heure pleine."
+    },
+    "hand_back_to_itself": {
+      "message": "Choisissez la statistique de Home Assistant, pas celle de l'intégration."
+    },
+    "hand_back_dashboard_in_use": {
+      "message": "Le tableau de bord énergie utilise encore la statistique de l'intégration. Remettez-le d'abord sur un tarif fixe ou une entité de prix."
+    },
     "energy_statistic_missing": {
       "message": "Aucune statistique à long terme trouvée pour {entity}."
     },
@@ -363,6 +378,24 @@
     }
   },
   "services": {
+    "hand_back": {
+      "name": "Rendre à Home Assistant",
+      "description": "Après le retour du tableau de bord énergie à la rémunération propre de Home Assistant: copie les valeurs de l'intégration dans cette statistique pour la période non enregistrée et poursuit ses sommes, afin que l'historique reste complet. Essai par défaut.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Installation",
+          "description": "L'installation."
+        },
+        "statistic_id": {
+          "name": "Statistique de rémunération de Home Assistant",
+          "description": "Par défaut: la statistique actuelle des réglages, p. ex. sensor.grid_export_compensation."
+        },
+        "dry_run": {
+          "name": "Essai",
+          "description": "Afficher seulement ce qui changerait."
+        }
+      }
+    },
     "backfill": {
       "name": "Recalculer",
       "description": "Recalcule la statistique de rémunération pour une période et la réécrit. Retourne les anciens et nouveaux totaux.",

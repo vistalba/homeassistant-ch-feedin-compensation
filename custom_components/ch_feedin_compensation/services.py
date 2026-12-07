@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
 from ch_feedin_compensation import Quarter
 from ch_feedin_compensation.timeutil import local_midnight_utc
+from homeassistant.components.energy.data import (
+    async_get_manager as async_get_energy_manager,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import (
     HomeAssistant,
@@ -22,6 +26,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
+from .config_flow import suggest_previous_statistic
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_DRY_RUN,
@@ -29,11 +34,15 @@ from .const import (
     ATTR_PRICE,
     ATTR_QUARTER,
     ATTR_START,
+    ATTR_STATISTIC_ID,
+    CONF_PREVIOUS_STATISTIC,
     DOMAIN,
     SERVICE_BACKFILL,
+    SERVICE_HAND_BACK,
     SERVICE_REFRESH,
     SERVICE_SET_REFERENCE_PRICE,
 )
+from .handback import async_hand_back
 
 if TYPE_CHECKING:
     from . import FeedinConfigEntry
@@ -44,6 +53,13 @@ BACKFILL_SCHEMA = vol.Schema(
         vol.Required(ATTR_START): cv.date,
         vol.Optional(ATTR_END): cv.date,
         vol.Optional(ATTR_DRY_RUN, default=False): cv.boolean,
+    }
+)
+HAND_BACK_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Optional(ATTR_STATISTIC_ID): cv.string,
+        vol.Optional(ATTR_DRY_RUN, default=True): cv.boolean,
     }
 )
 REFRESH_SCHEMA = vol.Schema({vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string})
@@ -96,6 +112,36 @@ async def _async_backfill(call: ServiceCall) -> ServiceResponse:
     return report.as_dict()
 
 
+async def _async_hand_back(call: ServiceCall) -> ServiceResponse:
+    entry = _entry(call.hass, call)
+    coordinator = entry.runtime_data.coordinator
+    engine = coordinator.engine
+    target = (
+        call.data.get(ATTR_STATISTIC_ID)
+        or entry.options.get(CONF_PREVIOUS_STATISTIC)
+        or await suggest_previous_statistic(call.hass, engine.energy_entity)
+        or f"{engine.energy_entity}_compensation"
+    )
+    if target == engine.statistic_id:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="hand_back_to_itself"
+        )
+    prefs: Mapping[str, Any] = (await async_get_energy_manager(call.hass)).data or {}
+    if any(
+        source.get("stat_compensation") == engine.statistic_id
+        for source in prefs.get("energy_sources", [])
+    ):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="hand_back_dashboard_in_use"
+        )
+    dry_run = call.data[ATTR_DRY_RUN] or not engine.write_enabled
+    async with engine.lock:
+        report = await async_hand_back(engine, target, dry_run=dry_run)
+    if report.written:
+        await entry.runtime_data.cache.async_save()
+    return report.as_dict()
+
+
 async def _async_refresh(call: ServiceCall) -> None:
     entry = _entry(call.hass, call)
     await entry.runtime_data.coordinator.async_force_reference_prices()
@@ -140,6 +186,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_REFRESH, _async_refresh, schema=REFRESH_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_HAND_BACK,
+        _async_hand_back,
+        schema=HAND_BACK_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN,

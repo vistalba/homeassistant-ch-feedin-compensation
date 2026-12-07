@@ -12,6 +12,7 @@
   "services": {
     "backfill": { "service": "mdi:database-refresh" },
     "refresh_reference_prices": { "service": "mdi:cloud-download" },
-    "set_reference_price": { "service": "mdi:pencil" }
+    "set_reference_price": { "service": "mdi:pencil" },
+    "hand_back": { "service": "mdi:database-export" }
   }
 }

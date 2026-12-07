@@ -305,6 +305,21 @@
     }
   },
   "exceptions": {
+    "hand_back_no_statistic": {
+      "message": "Die Integration hat noch keine Statistik geschrieben (Demo-Modus?)."
+    },
+    "hand_back_no_target": {
+      "message": "Statistik {statistic_id} nicht gefunden. Zuerst das Energy Dashboard auf einen fixen Tarif oder eine Preis-Entität zurückstellen."
+    },
+    "hand_back_not_resumed": {
+      "message": "Home Assistant hat {statistic_id} seit dem Zurückstellen noch nicht aufgezeichnet. Nach der nächsten vollen Stunde erneut versuchen."
+    },
+    "hand_back_to_itself": {
+      "message": "Die HA-Vergütungsstatistik wählen, nicht die der Integration."
+    },
+    "hand_back_dashboard_in_use": {
+      "message": "Das Energy Dashboard verwendet noch die Statistik der Integration. Zuerst auf einen fixen Tarif oder eine Preis-Entität zurückstellen."
+    },
     "energy_statistic_missing": {
       "message": "Keine Langzeitstatistik für {entity} gefunden."
     },
@@ -363,6 +378,24 @@
     }
   },
   "services": {
+    "hand_back": {
+      "name": "An Home Assistant zurückgeben",
+      "description": "Nach dem Zurückstellen des Energy Dashboards auf die HA-eigene Vergütung: übernimmt die Werte der Integration in diese Statistik für den Zeitraum ohne Aufzeichnung und führt ihre Summen fort, damit die Historie vollständig bleibt. Standardmässig Testlauf.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Anlage",
+          "description": "Die Anlage."
+        },
+        "statistic_id": {
+          "name": "HA-Vergütungsstatistik",
+          "description": "Standard: die bisherige Statistik aus den Einstellungen, z. B. sensor.grid_export_compensation."
+        },
+        "dry_run": {
+          "name": "Testlauf",
+          "description": "Nur anzeigen, was sich ändern würde."
+        }
+      }
+    },
     "backfill": {
       "name": "Neu berechnen",
       "description": "Berechnet die Vergütungsstatistik für einen Zeitraum neu und schreibt sie. Liefert alte und neue Summen.",

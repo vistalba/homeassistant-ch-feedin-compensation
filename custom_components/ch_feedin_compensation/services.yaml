@@ -46,3 +46,18 @@ set_reference_price:
           step: 0.01
           unit_of_measurement: CHF/MWh
           mode: box
+hand_back:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: ch_feedin_compensation
+    statistic_id:
+      example: sensor.grid_export_compensation
+      selector:
+        statistic:
+    dry_run:
+      default: true
+      selector:
+        boolean:

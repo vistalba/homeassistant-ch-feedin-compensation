@@ -523,10 +523,12 @@ async def test_previous_statistic_ended_before_start(
     await _setup(hass, entry)
     rows = await _rows(hass)
     _check_invariant(rows)
-    calculated = _total(energy, switched, local(2026, 9, 5, 12)) * 0.06
-    assert rows[-1]["sum"] == pytest.approx(
-        sum(previous.values()) + calculated, abs=0.01
-    )
+    # The last recorded hour of the previous statistic is partial and
+    # calculated, like all hours after it.
+    partial = switched - timedelta(hours=1)
+    calculated = _total(energy, partial, local(2026, 9, 5, 12)) * 0.06
+    copied = sum(v for h, v in previous.items() if h < partial)
+    assert rows[-1]["sum"] == pytest.approx(copied + calculated, abs=0.01)
 
 
 async def test_energy_sensor_changed(

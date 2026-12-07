@@ -43,12 +43,14 @@ CONF_VAT_LIABLE: Final = "vat_liable"
 # Service fields
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
 ATTR_START: Final = "start"
+ATTR_STATISTIC_ID: Final = "statistic_id"
 ATTR_END: Final = "end"
 ATTR_DRY_RUN: Final = "dry_run"
 ATTR_QUARTER: Final = "quarter"
 ATTR_PRICE: Final = "price_chf_mwh"
 
 SERVICE_BACKFILL: Final = "backfill"
+SERVICE_HAND_BACK: Final = "hand_back"
 SERVICE_REFRESH: Final = "refresh_reference_prices"
 SERVICE_SET_REFERENCE_PRICE: Final = "set_reference_price"
 

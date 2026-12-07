@@ -305,6 +305,21 @@
     }
   },
   "exceptions": {
+    "hand_back_no_statistic": {
+      "message": "The integration has not written a statistic yet (demo mode?)."
+    },
+    "hand_back_no_target": {
+      "message": "Statistic {statistic_id} not found. Switch the Energy dashboard back to a static rate or rate entity first."
+    },
+    "hand_back_not_resumed": {
+      "message": "Home Assistant has not recorded {statistic_id} since the switch back yet. Try again after the next full hour."
+    },
+    "hand_back_to_itself": {
+      "message": "Choose Home Assistant's compensation statistic, not the integration's."
+    },
+    "hand_back_dashboard_in_use": {
+      "message": "The Energy dashboard still uses the integration's statistic. Switch it back to a static rate or rate entity first."
+    },
     "energy_statistic_missing": {
       "message": "No long-term statistics found for {entity}."
     },
@@ -363,6 +378,24 @@
     }
   },
   "services": {
+    "hand_back": {
+      "name": "Hand back to Home Assistant",
+      "description": "After switching the Energy dashboard back to Home Assistant's own compensation: copies the integration's values into that statistic for the period it was not recorded and continues its sums, so the history stays complete. Dry run by default.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Plant",
+          "description": "The plant."
+        },
+        "statistic_id": {
+          "name": "Home Assistant compensation statistic",
+          "description": "Default: the previous statistic from the settings, e.g. sensor.grid_export_compensation."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only show what would change."
+        }
+      }
+    },
     "backfill": {
       "name": "Recalculate",
       "description": "Recalculates the compensation statistic for a period and rewrites it. Returns old and new totals.",

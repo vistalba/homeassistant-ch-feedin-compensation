@@ -53,6 +53,9 @@ class Journal:
     """Previous statistic the hours before the start were copied from."""
     energy: str | None = None
     """Energy statistic the hours from the start were calculated from."""
+    hand_back: dict[str, str] = field(default_factory=dict)
+    """Last hand-back: target statistic and the hour Home Assistant resumed."""
+    """Last hand-back: target statistic and the hour Home Assistant resumed."""
 
 
 @dataclass
@@ -117,6 +120,7 @@ def serialize(data: CacheData) -> dict[str, Any]:
             "start": _iso(data.journal.start),
             "previous": data.journal.previous,
             "energy": data.journal.energy,
+            "hand_back": data.journal.hand_back,
         },
     }
 
@@ -156,6 +160,7 @@ def deserialize(raw: dict[str, Any]) -> CacheData:
         start=_dt(journal.get("start")),
         previous=journal.get("previous"),
         energy=journal.get("energy"),
+        hand_back=dict(journal.get("hand_back") or {}),
     )
     return data
 

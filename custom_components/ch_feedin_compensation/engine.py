@@ -62,6 +62,7 @@ EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 LEGAL_START = local_midnight_utc(date(2026, 1, 1))
 SHORT_TERM_WINDOW = timedelta(days=9)
 RECOPY_WINDOW = timedelta(hours=48)
+RECENT_WINDOW = timedelta(hours=3)
 TOLERANCE = Decimal(str(SUM_TOLERANCE))
 VERIFY_ATTEMPTS = 3
 CLOSED_STATUSES = {PriceStatus.FINAL.value, PriceStatus.NO_RULE.value}
@@ -181,7 +182,7 @@ class CompensationEngine:
         self._title = title
         self._cache = cache
         self._prices = price_provider
-        self._lock = asyncio.Lock()
+        self.lock = asyncio.Lock()
         self.state = SyncState()
 
     @property
@@ -290,58 +291,62 @@ class CompensationEngine:
         rows = hours.get(statistic_id)
         return _ts(rows[0]["start"]) if rows else None
 
-    async def _calc_from(self) -> datetime:
-        """Return the first hour the integration calculates itself.
-
-        The start date, or earlier if the previous statistic ended before it
-        (the Energy dashboard was switched before the start date and Home
-        Assistant stopped recording its own compensation).
-        """
-        if self.previous_statistic is None:
-            return self.start
-        last = await self._run(
-            get_last_statistics,
-            self.hass,
-            1,
-            self.previous_statistic,
-            False,
-            {"sum"},
-        )
-        rows = last.get(self.previous_statistic)
-        if not rows:
-            return self.start
-        return max(min(self.start, _ts(rows[0]["start"]) + HOUR), LEGAL_START)
-
-    async def _previous_values(
+    async def _copy_plan(
         self, start: datetime, end: datetime, fallback: dict[datetime, Decimal]
-    ) -> dict[datetime, Decimal]:
-        """Return the hourly values before ``self.start``.
+    ) -> tuple[dict[datetime, Decimal], set[datetime]]:
+        """Return copied values and hours to calculate before ``self.start``.
 
-        Copied from the previous statistic; hours it does not hold keep the
-        value already written (``fallback``), otherwise 0. Without a previous
-        statistic all of them are 0.
+        Hours the previous statistic recorded normally are copied. Hours in a
+        recording gap of it (Energy dashboard switched to the integration),
+        including the partial hours at both ends of the gap, are calculated.
+        Hours before its first row keep the value already written
+        (``fallback``), otherwise 0. Without a previous statistic all hours
+        before the start are 0.
         """
-        end = min(end, await self._calc_from())
+        end = min(end, self.start)
         if start >= end:
-            return {}
+            return {}, set()
+        hours = list(iter_hours(start, end))
         if self.previous_statistic is None:
-            return dict.fromkeys(iter_hours(start, end), Decimal(0))
-        values = {h: fallback.get(h, Decimal(0)) for h in iter_hours(start, end)}
+            return dict.fromkeys(hours, Decimal(0)), set()
+        first = await self._first_hour(self.previous_statistic)
+        if first is None:
+            return {h: fallback.get(h, Decimal(0)) for h in hours}, set()
         result = await self._run(
             statistics_during_period,
             self.hass,
-            start,
-            end,
-            {self.previous_statistic},
+            start - HOUR,
+            end + HOUR,
+            {self.previous_statistic, self.energy_entity},
             "hour",
             None,
             {"change"},
         )
-        for row in result.get(self.previous_statistic, []):
-            hour = _ts(row["start"])
-            if hour in values and row.get("change") is not None:
-                values[hour] = _dec(row["change"])
-        return values
+        recorded = {
+            _ts(row["start"]): _dec(row.get("change"))
+            for row in result.get(self.previous_statistic, [])
+        }
+        # Hours the meter recorded: a switch only happens while it records.
+        metered = {_ts(row["start"]) for row in result.get(self.energy_entity, [])}
+        values: dict[datetime, Decimal] = {}
+        calculate: set[datetime] = set()
+        for hour in hours:
+            if hour < first:
+                values[hour] = fallback.get(hour, Decimal(0))
+            elif (
+                hour not in recorded
+                # recording stopped during this hour
+                or (hour + HOUR not in recorded and hour + HOUR in metered)
+                # recording resumed during this hour
+                or (hour - HOUR not in recorded and hour - HOUR in metered)
+            ):
+                # Placeholder, replaced by the calculated value if there is one
+                # (no energy or before the legal start: stays as it is).
+                values[hour] = fallback.get(hour, Decimal(0))
+                calculate.add(hour)
+            else:
+                values[hour] = recorded[hour]
+        return values, calculate
 
     async def _energy(
         self, start: datetime, end: datetime, now: datetime
@@ -451,7 +456,7 @@ class CompensationEngine:
 
     async def async_sync(self, history: ConfigHistory, now: datetime) -> None:
         """Bring the statistic up to date (append, corrections, self-check)."""
-        async with self._lock:
+        async with self.lock:
             journal = self._cache.data.journal
             bounds = await self._energy_bounds()
             self.state.energy_missing = bounds is None
@@ -486,6 +491,11 @@ class CompensationEngine:
                     start = floor
                 journal.previous = self.previous_statistic
                 journal.energy = self.energy_entity
+            recent = floor_hour(now - RECENT_WINDOW)
+            if last is not None and self.previous_statistic and recent < self.start:
+                # Before the start date: a gap of the previous statistic is only
+                # recognised an hour later; re-evaluate the last hours.
+                start = min(start or recent, recent)
             if last is None:
                 start = first_hour
             elif journal.last_daily != today:
@@ -543,7 +553,7 @@ class CompensationEngine:
         dry_run: bool,
     ) -> WriteReport:
         """Recalculate a range on request (action ``backfill``)."""
-        async with self._lock:
+        async with self.lock:
             bounds = await self._energy_bounds()
             if bounds is None:
                 raise HomeAssistantError(
@@ -588,14 +598,18 @@ class CompensationEngine:
         end: datetime,
         now: datetime,
         estimates: dict[tuple[Quarter, Technology], Decimal],
+        extra: set[datetime] | None = None,
     ) -> list[HourResult]:
-        # Nothing is calculated before the configured start.
-        start = max(start, await self._calc_from())
-        if start >= end:
+        """Calculate from the start date on, plus the ``extra`` hours before it."""
+        extra = {h for h in extra or () if start <= h < end}
+        first = min(extra, default=max(start, self.start))
+        first = max(first, LEGAL_START)
+        if first >= end:
             return []
-        energy = await self._energy(start, end, now)
-        prices = await self._prices(start, end, history, estimates)
-        return CompensationCalculator(history, prices).calculate(energy)
+        energy = await self._energy(first, end, now)
+        prices = await self._prices(first, end, history, estimates)
+        results = CompensationCalculator(history, prices).calculate(energy)
+        return [r for r in results if r.start >= self.start or r.start in extra]
 
     async def _append(
         self, history: ConfigHistory, last: StatRow, end: datetime, now: datetime
@@ -607,8 +621,8 @@ class CompensationEngine:
             )
             for q, v in self._cache.data.journal.estimates.items()
         }
-        results = await self._calculate(history, start, end, now, estimates)
-        values = await self._previous_values(start, end, {})
+        values, extra = await self._copy_plan(start, end, {})
+        results = await self._calculate(history, start, end, now, estimates, extra)
         values |= {r.start: r.compensation_chf for r in results}
         plan = plan_rewrite(last.sum, [], values, start, end)
         await self._write(plan)
@@ -630,10 +644,6 @@ class CompensationEngine:
         *,
         write: bool,
     ) -> WriteReport:
-        calc_start = max(Quarter.of(start).start, LEGAL_START)
-        calc_start = min(calc_start, start)
-        results = await self._calculate(history, calc_start, end, now, {})
-        in_range = [r for r in results if r.start >= start]
         rows = await self._rows()
         anchor = Decimal(0)
         existing: list[StatRow] = []
@@ -642,9 +652,13 @@ class CompensationEngine:
                 anchor = row.sum
             else:
                 existing.append(row)
-        values = await self._previous_values(
+        values, extra = await self._copy_plan(
             start, end, {r.start: r.state for r in existing}
         )
+        calc_start = max(Quarter.of(start).start, LEGAL_START)
+        calc_start = min(calc_start, start)
+        results = await self._calculate(history, calc_start, end, now, {}, extra)
+        in_range = [r for r in results if r.start >= start]
         values |= {r.start: r.compensation_chf for r in in_range}
         plan = plan_rewrite(anchor, existing, values, start, end)
         changed = _changed(existing, plan.rows)
