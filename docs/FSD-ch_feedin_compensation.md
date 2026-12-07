@@ -3,7 +3,7 @@
 | Feld | Wert |
 |---|---|
 | Dokument | Functional Specification Document (FSD) |
-| Version | 0.5 (freigegeben, an Umsetzung angeglichen) |
+| Version | 0.6 (freigegeben, an Umsetzung angeglichen) |
 | Datum | 2026-12-07 |
 | Status | Wartet auf Freigabe – keine Umsetzung vor Sign-off (Kapitel 7) |
 | Name / Domain | Swiss Feed-in Compensation / `ch_feedin_compensation` (entschieden, Anhang C) |
@@ -539,6 +539,13 @@ Die Library ist ohne HA lauffähig und testbar (keine HA-Imports), asynchron, mi
 **Acceptance Criteria:**
 - GIVEN Liefertag Montag nach Ostern, WHEN der Kurs ermittelt wird, THEN gilt der Kurs vom Gründonnerstag.
 - GIVEN der Kurs des Liefertags ist noch nicht publiziert, WHEN eine Stunde verbucht wird, THEN wird der letzte verfügbare Kurs provisorisch verwendet und nach Publikation korrigiert.
+- GIVEN für den Liefertag und die 10 Tage davor ist kein SNB-Kurs gespeichert, WHEN eine Stunde verbucht wird, THEN wird der EZB-Referenzkurs verwendet und die Stunde mit «fx_substitute» markiert.
+
+**Business Rules:**
+- BR-3.3.4a: Primärquelle ist der SNB-RSS-Feed (11-Uhr-Kurse, nur die letzten 7 Werktage). Jeder empfangene Kurs wird dauerhaft gespeichert; ein SNB-Kurs ersetzt einen gespeicherten EZB-Kurs desselben Tages.
+- BR-3.3.4b: An Wochenenden und Bankfeiertagen publiziert die SNB keinen Kurs; das ist keine Lücke, es gilt der Kurs des letzten Werktags.
+- BR-3.3.4c: Der EZB-Referenzkurs (14:15 Uhr) wird nur als gekennzeichneter Ersatz verwendet: wenn HA länger als ca. 9 Tage offline war oder Zeiträume vor der Installation berechnet werden.
+- BR-3.3.4d: Grössenordnung der Abweichung SNB ↔ EZB (Stichprobe 26.11.–4.12.2026): im Mittel 0.07 %, maximal 0.34 %; bei 8 Rp./kWh Spotpreis höchstens ca. 0.03 Rp./kWh.
 
 #### FR-3.4: Entitäten
 
@@ -1101,6 +1108,7 @@ flowchart TD
 | 0.2 | 2026-12-07 | Claude | Mindestversion HA 2026.7; Backfill-Verfahren (Anhang E); OQ-1 präzisiert |
 | 0.4 | 2026-12-07 | Claude | Entscheide OQ-2 bis OQ-8 und Name eingearbeitet |
 | 0.5 | 2026-12-07 | Claude | An Umsetzung angeglichen: FX-Quelle SNB-RSS + EZB-Fallback, Schätzung täglich, RMP-Abruffenster, Vergütungs-Sensor ohne state_class |
+| 0.6 | 2026-12-07 | Claude | Wechselkurse: Quellen, Lücken und Abweichung SNB/EZB dokumentiert (BR-3.3.4a–d) |
 | 0.3 | 2026-12-07 | Claude | RMP-Quelle verifiziert; Backfill auf Neuschreiben bis zur Gegenwart umgestellt (nur Import-Funktion des Recorders); reale Werte in Anhang D |
 
 ---

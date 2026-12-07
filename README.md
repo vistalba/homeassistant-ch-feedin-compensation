@@ -29,6 +29,28 @@ Minimum compensation: PV < 30 kW 6 Rp./kWh; PV ≥ 30 kW with self-consumption 1
 | Day-ahead spot price CH | ENTSO-E Transparency Platform (optional token), fallback Energy-Charts (CC BY 4.0) |
 | EUR/CHF | SNB daily rates (RSS), fallback ECB reference rate |
 
+## Exchange rates (from 2027)
+
+Exchange rates are only needed for the spot rule, i.e. from 2027 (or with the expert option *Always spot price*). Until the end of 2026 no exchange rate is used.
+
+**Legal rule** (Art. 12 para. 1 EnV): the spot price in EUR/MWh is converted with the SNB daily rate of the delivery day. On weekends and bank holidays the SNB publishes no rate; the rate of the last working day applies.
+
+**Sources**
+
+| Source | Rate | Availability | Use |
+|---|---|---|---|
+| SNB RSS feed | 11:00 rates | last 7 working days | primary, legally required |
+| ECB reference rate | 14:15 rates | full history | fallback only for days without a stored SNB rate |
+
+The integration stores every SNB rate it receives, so the 7-day window of the feed is not a limit in normal operation. The ECB fallback is only used if
+
+* Home Assistant was offline for more than about 9 days, or
+* hours before the installation are calculated (initial calculation, `backfill` action).
+
+Hours priced with an ECB rate carry the warning `fx_substitute`; the price sensor shows the source in the attribute `fx_source`. Until the rate of the delivery day is published (weekends, mornings before 11:00) the last rate is used provisionally (`fx_provisional`) and corrected by the daily recalculation.
+
+**Size of the difference**: in a sample of 7 working days (26 Nov – 4 Dec 2026) SNB and ECB differed by 0.07 % on average and 0.34 % at most. At a spot price of 8 Rp./kWh that is at most about 0.03 Rp./kWh, i.e. a few centimes per year for a typical home plant.
+
 ## Installation
 
 1. HACS → Integrations → ⋮ → Custom repositories → add this repository (category *Integration*).
@@ -90,9 +112,8 @@ Every hour at minute 12 (after the recorder has compiled the hourly statistics) 
 
 ## Known limitations
 
-* The SNB RSS feed covers the last 7 working days only; older gaps are filled with the ECB reference rate (marked `fx_substitute`).
+* The SNB RSS feed covers the last 7 working days only; older gaps are filled with the ECB reference rate (see [Exchange rates](#exchange-rates-from-2027)).
 * 15-minute spot pricing uses 5-minute statistics, which the recorder keeps for 10 days by default; older periods are priced hourly.
-* Weekend FX rates stay provisional until the next SNB publication.
 * The law is not conclusive for plants without smart meter after 2027; the spot rule is used and a repair issue is raised.
 * Plants ≥ 150 kW have no legal minimum; agree the price with your grid operator.
 
