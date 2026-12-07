@@ -318,7 +318,31 @@ Settings → Repairs may show:
 
 ## 11. Switching back and removing the integration
 
+### 11.1 Your utility changes to a fixed price or another tariff (recommended way)
+
+Do **not** switch the Energy dashboard back. Keep the integration and change its billing from the day of the change:
+
+1. Settings → Devices & services → Swiss Feed-in Compensation → ⚙ **Configure** → **Plant or billing changed (from a date)**.
+2. **Valid from:** the first day of the new tariff.
+3. Keep the plant data, then under **Billing** choose
+   * **Fixed price** – if you get a fixed price per kWh, or
+   * **Price from sensor** – if the price comes from a sensor (e.g. a dynamic tariff).
+4. Enter the price (or select the sensor) and submit.
+
+Result:
+
+* The integration's statistic continues **without any gap**; the Energy dashboard stays as it is.
+* Days before *Valid from* keep their amounts (including later corrections of quarters before that day).
+* From *Valid from* on, every kWh is valued with the new price; no reference prices are needed any more.
+* If *Valid from* lies in the past, a repair message shows the effect first (chapter 5.1).
+
+This is also the way back to «the same as before»: a fixed price in the integration gives the same amounts as *Use a static rate* in the Energy configuration.
+
+### 11.2 Switching the dashboard back to Home Assistant's own compensation
+
 **Switch back** to the old method: Energy configuration → your grid connection → *Export compensation* → select your previous method (static rate or rate entity) again → Save. Home Assistant continues its old statistic from now on; **the period in which the integration was used is empty (0) in the dashboard**, because Home Assistant did not record its own compensation during that time.
+
+### 11.3 Removing the integration
 
 **Remove** the integration: Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete.
 
