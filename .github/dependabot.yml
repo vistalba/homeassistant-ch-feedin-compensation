@@ -1,0 +1,32 @@
+# Dependabot configuration.
+# - github-actions: actions used in the workflows
+# - pip:            test requirements (pytest-homeassistant-custom-component
+#                   pins the Home Assistant version the tests run against)
+# The library requirement in manifest.json is bumped manually on release.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: Europe/Zurich
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Zurich
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      test-requirements:
+        patterns: ["*"]
