@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#16324F"/>
+  <g stroke="#FFB020" stroke-width="13" stroke-linecap="round">
+    <g id="ray"><line x1="128" y1="30" x2="128" y2="48"/></g>
+    <use href="#ray" transform="rotate(45 128 128)"/><use href="#ray" transform="rotate(90 128 128)"/>
+    <use href="#ray" transform="rotate(135 128 128)"/><use href="#ray" transform="rotate(180 128 128)"/>
+    <use href="#ray" transform="rotate(225 128 128)"/><use href="#ray" transform="rotate(270 128 128)"/>
+    <use href="#ray" transform="rotate(315 128 128)"/>
+  </g>
+  <circle cx="128" cy="128" r="62" fill="#FFB020"/>
+  <circle cx="128" cy="128" r="50" fill="none" stroke="#16324F" stroke-width="4"/>
+  <text x="128" y="143" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="42" fill="#16324F" text-anchor="middle">Fr.</text>
+</svg>

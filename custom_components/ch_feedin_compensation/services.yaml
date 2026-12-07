@@ -1,0 +1,48 @@
+backfill:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: ch_feedin_compensation
+    start:
+      required: true
+      example: "2026-04-01"
+      selector:
+        date:
+    end:
+      example: "2026-07-01"
+      selector:
+        date:
+    dry_run:
+      default: false
+      selector:
+        boolean:
+refresh_reference_prices:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: ch_feedin_compensation
+set_reference_price:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: ch_feedin_compensation
+    quarter:
+      required: true
+      example: "2026-Q4"
+      selector:
+        text:
+    price_chf_mwh:
+      example: 75.5
+      selector:
+        number:
+          min: -500
+          max: 1000
+          step: 0.01
+          unit_of_measurement: CHF/MWh
+          mode: box

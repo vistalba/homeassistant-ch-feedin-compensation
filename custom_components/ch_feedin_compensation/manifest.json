@@ -1,0 +1,25 @@
+{
+  "domain": "ch_feedin_compensation",
+  "name": "Swiss Feed-in Compensation",
+  "after_dependencies": [
+    "energy"
+  ],
+  "codeowners": [
+    "@vistalba"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "recorder"
+  ],
+  "documentation": "https://github.com/vistalba/homeassistant-ch-feedin-compensation",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/vistalba/homeassistant-ch-feedin-compensation/issues",
+  "loggers": [
+    "ch_feedin_compensation"
+  ],
+  "requirements": [
+    "ch-feedin-compensation==0.1.0a1"
+  ],
+  "version": "0.1.0"
+}
