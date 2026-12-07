@@ -97,7 +97,7 @@
         "data_description": {
           "demo_mode": "Empfohlen zum Testen. Die Integration berechnet und zeigt ihre Werte nur als Sensoren; sie erstellt oder ändert keine Statistik. Ausschalten, wenn Sie das Ergebnis im Energy Dashboard verwenden wollen.",
           "start_date": "Ab diesem Tag berechnet die Integration die Vergütung. Vor diesem Tag übernimmt ihre Statistik die bisherige Vergütungsstatistik (unten), das Energy Dashboard zeigt dort also dieselben Werte wie heute. Setzen Sie den Tag, ab dem Ihr Netzbetreiber nach den neuen Regeln vergütet; er darf in der Zukunft liegen.",
-          "previous_statistic": "Die Vergütung, die das Energy Dashboard heute für diesen Sensor zeigt (vorausgefüllt, falls gefunden). Ihre Werte werden für die Tage vor dem Startdatum übernommen. Leer lassen, wenn das Dashboard noch keine Vergütung hat; die Tage vor dem Startdatum sind dann 0."
+          "previous_statistic": "Die Vergütung, die das Energy Dashboard heute für diesen Sensor zeigt (vorausgefüllt, falls gefunden). Ihre Werte werden für die Tage vor dem Startdatum übernommen. Leer lassen, wenn das Dashboard noch keine Vergütung hat; die Tage vor dem Startdatum sind dann 0. Endet sie vor dem Startdatum (Dashboard bereits umgestellt), rechnet die Integration ab dort."
         },
         "description": "Die Integration ändert die Konfiguration Ihres Energy Dashboards nie. Ihre eigene Statistik erscheint erst im Dashboard, wenn Sie sie dort selbst auswählen."
       },
@@ -168,7 +168,7 @@
         "data_description": {
           "demo_mode": "Empfohlen zum Testen. Die Integration berechnet und zeigt ihre Werte nur als Sensoren; sie erstellt oder ändert keine Statistik. Ausschalten, wenn Sie das Ergebnis im Energy Dashboard verwenden wollen.",
           "start_date": "Ab diesem Tag berechnet die Integration die Vergütung. Vor diesem Tag übernimmt ihre Statistik die bisherige Vergütungsstatistik (unten), das Energy Dashboard zeigt dort also dieselben Werte wie heute. Setzen Sie den Tag, ab dem Ihr Netzbetreiber nach den neuen Regeln vergütet; er darf in der Zukunft liegen.",
-          "previous_statistic": "Die Vergütung, die das Energy Dashboard heute für diesen Sensor zeigt (vorausgefüllt, falls gefunden). Ihre Werte werden für die Tage vor dem Startdatum übernommen. Leer lassen, wenn das Dashboard noch keine Vergütung hat; die Tage vor dem Startdatum sind dann 0."
+          "previous_statistic": "Die Vergütung, die das Energy Dashboard heute für diesen Sensor zeigt (vorausgefüllt, falls gefunden). Ihre Werte werden für die Tage vor dem Startdatum übernommen. Leer lassen, wenn das Dashboard noch keine Vergütung hat; die Tage vor dem Startdatum sind dann 0. Endet sie vor dem Startdatum (Dashboard bereits umgestellt), rechnet die Integration ab dort."
         },
         "description": "Die Integration ändert die Konfiguration Ihres Energy Dashboards nie. Ihre eigene Statistik erscheint erst im Dashboard, wenn Sie sie dort selbst auswählen."
       },

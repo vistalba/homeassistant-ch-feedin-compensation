@@ -460,3 +460,71 @@ async def test_previous_statistic_copied_before_start(
     rows = await _rows(hass)
     _check_invariant(rows)
     assert rows[-1]["sum"] == pytest.approx(after, abs=0.01)
+
+
+async def test_previous_statistic_ended_before_start(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    env: None,
+    freezer: FrozenDateTimeFactory,
+    mock_rmp: AsyncMock,
+) -> None:
+    """Dashboard switched early: hours after the previous statistic are calculated."""
+    freezer.move_to(local(2026, 9, 5, 12) + timedelta(minutes=20))
+    energy = await import_energy(hass, local(2026, 9, 1), local(2026, 9, 5, 12))
+    switched = local(2026, 9, 2, 12)
+    previous = {h: kwh * 0.1 for h, kwh in energy.items() if h < switched}
+    await _import_previous(hass, previous)
+    entry = make_entry(
+        options={"start_date": "2026-09-04", "previous_statistic": PREVIOUS}
+    )
+    await _setup(hass, entry)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    calculated = _total(energy, switched, local(2026, 9, 5, 12)) * 0.06
+    assert rows[-1]["sum"] == pytest.approx(
+        sum(previous.values()) + calculated, abs=0.01
+    )
+
+
+async def test_energy_sensor_changed(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    env: None,
+    freezer: FrozenDateTimeFactory,
+    mock_rmp: AsyncMock,
+) -> None:
+    """Choosing another energy sensor recalculates the whole statistic."""
+    freezer.move_to(local(2026, 9, 3, 12) + timedelta(minutes=20))
+    energy = await import_energy(hass, local(2026, 9, 1), local(2026, 9, 3, 12))
+    other = "sensor.other_export"
+    metadata = StatisticMetaData(
+        mean_type=StatisticMeanType.NONE,
+        has_sum=True,
+        name="Other export",
+        source="recorder",
+        statistic_id=other,
+        unit_class="energy",
+        unit_of_measurement="kWh",
+    )
+    total = 0.0
+    rows = []
+    for hour in sorted(energy):
+        total += energy[hour] * 2
+        rows.append(StatisticData(start=hour, state=total, sum=total))
+    async_import_statistics(hass, metadata, rows)
+    await async_wait_recording_done_local(hass)
+
+    entry = make_entry()
+    await _setup(hass, entry)
+    assert (await _rows(hass))[-1]["sum"] == pytest.approx(
+        sum(energy.values()) * 0.06, abs=0.01
+    )
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "energy_entity": other}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    assert rows[-1]["sum"] == pytest.approx(sum(energy.values()) * 0.12, abs=0.01)

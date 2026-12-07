@@ -290,6 +290,28 @@ class CompensationEngine:
         rows = hours.get(statistic_id)
         return _ts(rows[0]["start"]) if rows else None
 
+    async def _calc_from(self) -> datetime:
+        """Return the first hour the integration calculates itself.
+
+        The start date, or earlier if the previous statistic ended before it
+        (the Energy dashboard was switched before the start date and Home
+        Assistant stopped recording its own compensation).
+        """
+        if self.previous_statistic is None:
+            return self.start
+        last = await self._run(
+            get_last_statistics,
+            self.hass,
+            1,
+            self.previous_statistic,
+            False,
+            {"sum"},
+        )
+        rows = last.get(self.previous_statistic)
+        if not rows:
+            return self.start
+        return max(min(self.start, _ts(rows[0]["start"]) + HOUR), LEGAL_START)
+
     async def _previous_values(
         self, start: datetime, end: datetime, fallback: dict[datetime, Decimal]
     ) -> dict[datetime, Decimal]:
@@ -299,7 +321,7 @@ class CompensationEngine:
         value already written (``fallback``), otherwise 0. Without a previous
         statistic all of them are 0.
         """
-        end = min(end, self.start)
+        end = min(end, await self._calc_from())
         if start >= end:
             return {}
         if self.previous_statistic is None:
@@ -451,13 +473,19 @@ class CompensationEngine:
                     floor = min(journal.start, self.start)
                     start = min(start or floor, floor)
                 journal.start = self.start
-            if journal.previous != self.previous_statistic:
-                # Copy source changed: rewrite everything before the start too.
+            if journal.energy is None:
+                journal.energy = self.energy_entity
+            if (journal.previous, journal.energy) != (
+                self.previous_statistic,
+                self.energy_entity,
+            ):
+                # Source changed: rewrite everything.
                 if last is not None:
                     ours = await self._first_hour(self.statistic_id)
                     floor = min(floor, ours or floor)
                     start = floor
                 journal.previous = self.previous_statistic
+                journal.energy = self.energy_entity
             if last is None:
                 start = first_hour
             elif journal.last_daily != today:
@@ -562,7 +590,7 @@ class CompensationEngine:
         estimates: dict[tuple[Quarter, Technology], Decimal],
     ) -> list[HourResult]:
         # Nothing is calculated before the configured start.
-        start = max(start, self.start)
+        start = max(start, await self._calc_from())
         if start >= end:
             return []
         energy = await self._energy(start, end, now)

@@ -97,7 +97,7 @@
         "data_description": {
           "demo_mode": "Recommandé pour tester. L'intégration calcule et affiche ses valeurs seulement comme capteurs; elle ne crée ni ne modifie aucune statistique. Désactivez-le pour utiliser le résultat dans le tableau de bord énergie.",
           "start_date": "Dès ce jour, l'intégration calcule la rémunération. Avant ce jour, sa statistique reprend la statistique de rémunération actuelle (ci-dessous), le tableau de bord énergie affiche donc les mêmes valeurs qu'aujourd'hui. Indiquez le jour dès lequel votre gestionnaire de réseau rémunère selon les nouvelles règles; il peut être dans le futur.",
-          "previous_statistic": "La rémunération que le tableau de bord énergie affiche aujourd'hui pour ce capteur (pré-rempli si trouvé). Ses valeurs sont reprises pour les jours avant la date de début. Laisser vide si le tableau de bord n'a pas encore de rémunération; les jours avant la date de début valent alors 0."
+          "previous_statistic": "La rémunération que le tableau de bord énergie affiche aujourd'hui pour ce capteur (pré-rempli si trouvé). Ses valeurs sont reprises pour les jours avant la date de début. Laisser vide si le tableau de bord n'a pas encore de rémunération; les jours avant la date de début valent alors 0. Si elle s'arrête avant la date de début (tableau de bord déjà changé), l'intégration calcule dès là."
         },
         "description": "L'intégration ne modifie jamais la configuration de votre tableau de bord énergie. Sa propre statistique n'y apparaît que lorsque vous l'y sélectionnez vous-même."
       },
@@ -168,7 +168,7 @@
         "data_description": {
           "demo_mode": "Recommandé pour tester. L'intégration calcule et affiche ses valeurs seulement comme capteurs; elle ne crée ni ne modifie aucune statistique. Désactivez-le pour utiliser le résultat dans le tableau de bord énergie.",
           "start_date": "Dès ce jour, l'intégration calcule la rémunération. Avant ce jour, sa statistique reprend la statistique de rémunération actuelle (ci-dessous), le tableau de bord énergie affiche donc les mêmes valeurs qu'aujourd'hui. Indiquez le jour dès lequel votre gestionnaire de réseau rémunère selon les nouvelles règles; il peut être dans le futur.",
-          "previous_statistic": "La rémunération que le tableau de bord énergie affiche aujourd'hui pour ce capteur (pré-rempli si trouvé). Ses valeurs sont reprises pour les jours avant la date de début. Laisser vide si le tableau de bord n'a pas encore de rémunération; les jours avant la date de début valent alors 0."
+          "previous_statistic": "La rémunération que le tableau de bord énergie affiche aujourd'hui pour ce capteur (pré-rempli si trouvé). Ses valeurs sont reprises pour les jours avant la date de début. Laisser vide si le tableau de bord n'a pas encore de rémunération; les jours avant la date de début valent alors 0. Si elle s'arrête avant la date de début (tableau de bord déjà changé), l'intégration calcule dès là."
         },
         "description": "L'intégration ne modifie jamais la configuration de votre tableau de bord énergie. Sa propre statistique n'y apparaît que lorsque vous l'y sélectionnez vous-même."
       },

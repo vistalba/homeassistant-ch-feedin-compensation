@@ -97,7 +97,7 @@
         "data_description": {
           "demo_mode": "Recommended for testing. The integration calculates and shows its values as sensors only; it creates or changes no statistic. Turn it off when you want to use the result in the Energy dashboard.",
           "start_date": "From this day on the integration calculates the compensation. Before this day its statistic copies the current compensation statistic (below), so the Energy dashboard shows the same values as today. Set the day from which your utility pays according to the new rules; it may lie in the future.",
-          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0."
+          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0. If it ends before the start date (dashboard already switched), the integration calculates from there."
         },
         "description": "The integration never changes your Energy dashboard configuration. Its own statistic only appears in the dashboard after you select it there yourself."
       },
@@ -168,7 +168,7 @@
         "data_description": {
           "demo_mode": "Recommended for testing. The integration calculates and shows its values as sensors only; it creates or changes no statistic. Turn it off when you want to use the result in the Energy dashboard.",
           "start_date": "From this day on the integration calculates the compensation. Before this day its statistic copies the current compensation statistic (below), so the Energy dashboard shows the same values as today. Set the day from which your utility pays according to the new rules; it may lie in the future.",
-          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0."
+          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0. If it ends before the start date (dashboard already switched), the integration calculates from there."
         },
         "description": "The integration never changes your Energy dashboard configuration. Its own statistic only appears in the dashboard after you select it there yourself."
       },

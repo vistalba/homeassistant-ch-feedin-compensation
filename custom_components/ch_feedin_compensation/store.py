@@ -51,6 +51,8 @@ class Journal:
     """Start hour the statistic was last written with."""
     previous: str | None = None
     """Previous statistic the hours before the start were copied from."""
+    energy: str | None = None
+    """Energy statistic the hours from the start were calculated from."""
 
 
 @dataclass
@@ -114,6 +116,7 @@ def serialize(data: CacheData) -> dict[str, Any]:
             "estimates": data.journal.estimates,
             "start": _iso(data.journal.start),
             "previous": data.journal.previous,
+            "energy": data.journal.energy,
         },
     }
 
@@ -152,6 +155,7 @@ def deserialize(raw: dict[str, Any]) -> CacheData:
         estimates=dict(journal.get("estimates", {})),
         start=_dt(journal.get("start")),
         previous=journal.get("previous"),
+        energy=journal.get("energy"),
     )
     return data
 
