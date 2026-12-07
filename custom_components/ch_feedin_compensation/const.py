@@ -16,6 +16,7 @@ CONF_ENTSOE_TOKEN: Final = "entsoe_token"
 # entry.options (general settings)
 CONF_START_DATE: Final = "start_date"
 CONF_DEMO_MODE: Final = "demo_mode"
+CONF_PREVIOUS_STATISTIC: Final = "previous_statistic"
 DEFAULT_START_DATE: Final = "2026-01-01"
 
 # Configuration snapshot fields (entry.options["history"][n])

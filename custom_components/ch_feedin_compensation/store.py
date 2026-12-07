@@ -49,6 +49,8 @@ class Journal:
     """Quarter -> estimated RMP (CHF/kWh) from the last full recalculation."""
     start: datetime | None = None
     """Start hour the statistic was last written with."""
+    previous: str | None = None
+    """Previous statistic the hours before the start were copied from."""
 
 
 @dataclass
@@ -111,6 +113,7 @@ def serialize(data: CacheData) -> dict[str, Any]:
             "last_difference": data.journal.last_difference,
             "estimates": data.journal.estimates,
             "start": _iso(data.journal.start),
+            "previous": data.journal.previous,
         },
     }
 
@@ -148,6 +151,7 @@ def deserialize(raw: dict[str, Any]) -> CacheData:
         last_difference=journal.get("last_difference"),
         estimates=dict(journal.get("estimates", {})),
         start=_dt(journal.get("start")),
+        previous=journal.get("previous"),
     )
     return data
 

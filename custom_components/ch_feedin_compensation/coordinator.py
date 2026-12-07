@@ -56,6 +56,7 @@ from .const import (
     CONF_ENERGY_ENTITY,
     CONF_ENTSOE_TOKEN,
     CONF_HISTORY,
+    CONF_PREVIOUS_STATISTIC,
     CONF_PRICE_ENTITY,
     CONF_START_DATE,
     DEFAULT_START_DATE,
@@ -172,6 +173,7 @@ class FeedinCoordinator(DataUpdateCoordinator[FeedinData]):
                 )
             ),
             write_enabled=not entry.options.get(CONF_DEMO_MODE, False),
+            previous_statistic=entry.options.get(CONF_PREVIOUS_STATISTIC),
         )
         self._force_rmp = False
 

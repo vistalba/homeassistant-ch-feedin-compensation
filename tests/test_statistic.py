@@ -14,9 +14,14 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ch_feedin_compensation.const import DOMAIN
 from homeassistant.components.recorder import Recorder
-from homeassistant.components.recorder.models import StatisticData
+from homeassistant.components.recorder.models import (
+    StatisticData,
+    StatisticMeanType,
+    StatisticMetaData,
+)
 from homeassistant.components.recorder.statistics import (
     async_add_external_statistics,
+    async_import_statistics,
     statistics_during_period,
 )
 from homeassistant.core import HomeAssistant
@@ -34,6 +39,7 @@ from .conftest import (
 )
 
 STAT_ID = f"{DOMAIN}:compensation_01testentry"
+PREVIOUS = "sensor.grid_export_compensation"
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -384,3 +390,73 @@ async def test_start_date(
     _check_invariant(rows)
     later = _total(energy, local(2026, 9, 4), local(2026, 9, 5, 12))
     assert rows[-1]["sum"] == pytest.approx(later * 0.06, abs=0.01)
+
+
+async def _import_previous(hass: HomeAssistant, values: dict[datetime, float]) -> None:
+    """Import the compensation statistic the Energy dashboard used so far."""
+    metadata = StatisticMetaData(
+        mean_type=StatisticMeanType.NONE,
+        has_sum=True,
+        name="Grid export compensation",
+        source="recorder",
+        statistic_id=PREVIOUS,
+        unit_class=None,
+        unit_of_measurement="CHF",
+    )
+    rows = []
+    total = 0.0
+    for hour in sorted(values):
+        total += values[hour]
+        rows.append(StatisticData(start=hour, state=total, sum=total))
+    async_import_statistics(hass, metadata, rows)
+    await async_wait_recording_done_local(hass)
+
+
+async def test_previous_statistic_copied_before_start(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    env: None,
+    freezer: FrozenDateTimeFactory,
+    mock_rmp: AsyncMock,
+) -> None:
+    """Before the start date the previous compensation statistic is copied."""
+    freezer.move_to(local(2026, 9, 5, 12) + timedelta(minutes=20))
+    energy = await import_energy(hass, local(2026, 9, 1), local(2026, 9, 5, 12))
+    previous = {hour: kwh * 0.1 for hour, kwh in energy.items()}
+    # Older history, also before 2026.
+    previous |= dict.fromkeys(hours(local(2025, 12, 30), local(2025, 12, 30, 3)), 1.0)
+    await _import_previous(hass, previous)
+
+    # Start date in the future: identical to the previous statistic.
+    entry = make_entry(
+        options={"start_date": "2026-10-01", "previous_statistic": PREVIOUS}
+    )
+    await _setup(hass, entry)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    assert rows[0]["start"] == local(2025, 12, 30).timestamp()
+    assert rows[-1]["sum"] == pytest.approx(sum(previous.values()), abs=1e-6)
+    by_hour = {r["start"]: r["state"] for r in rows}
+    for hour, value in previous.items():
+        assert by_hour[hour.timestamp()] == pytest.approx(value, abs=1e-6)
+
+    # Start date reached: copied before, calculated from it.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "start_date": "2026-09-03"}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    before = sum(v for h, v in previous.items() if h < local(2026, 9, 3))
+    after = _total(energy, local(2026, 9, 3), local(2026, 9, 5, 12)) * 0.06
+    assert rows[-1]["sum"] == pytest.approx(before + after, abs=0.01)
+
+    # Without a previous statistic the hours before the start become 0.
+    options = {k: v for k, v in entry.options.items() if k != "previous_statistic"}
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    assert rows[-1]["sum"] == pytest.approx(after, abs=0.01)

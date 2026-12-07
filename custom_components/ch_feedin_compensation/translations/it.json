@@ -5,15 +5,11 @@
         "title": "Impianto",
         "data": {
           "name": "Nome",
-          "energy_entity": "Energia immessa in rete",
-          "start_date": "Data di inizio",
-          "demo_mode": "Modalità demo (solo calcolare, non scrivere nulla)"
+          "energy_entity": "Energia immessa in rete"
         },
         "data_description": {
           "name": "Mostrato come nome del dispositivo, p. es. il nome dell'impianto.",
-          "energy_entity": "Energia totale immessa (kWh, crescente), p. es. il contatore di ritiro.",
-          "start_date": "Prima di questo giorno non viene calcolato né scritto nulla. Indicate il giorno da cui il gestore di rete remunera secondo le nuove regole.",
-          "demo_mode": "Mostra prezzi e totale calcolato come sensori, ma non crea alcuna statistica. La dashboard energia non viene comunque modificata."
+          "energy_entity": "Energia totale immessa (kWh, crescente), p. es. il contatore di ritiro."
         },
         "description": "Assegnate un nome all'impianto e scegliete il sensore che conta l'energia immessa in rete."
       },
@@ -91,6 +87,20 @@
         },
         "description": "Usare il prezzo di un altro sensore in CHF/kWh, p. es. una tariffa dinamica."
       },
+      "settings": {
+        "title": "Modalità demo e data di inizio",
+        "data": {
+          "demo_mode": "Modalità demo (solo calcolare, non scrivere nulla)",
+          "start_date": "Data di inizio",
+          "previous_statistic": "Statistica di rimunerazione attuale della dashboard energia"
+        },
+        "data_description": {
+          "demo_mode": "Consigliato per i test. L'integrazione calcola e mostra i valori solo come sensori; non crea né modifica alcuna statistica. Disattivarla per usare il risultato nella dashboard energia.",
+          "start_date": "Da questo giorno l'integrazione calcola la rimunerazione. Prima di questo giorno la sua statistica riprende la statistica di rimunerazione attuale (sotto), la dashboard energia mostra quindi gli stessi valori di oggi. Indicate il giorno da cui il gestore di rete remunera secondo le nuove regole; può essere nel futuro.",
+          "previous_statistic": "La rimunerazione che la dashboard energia mostra oggi per questo sensore (precompilata se trovata). I suoi valori sono ripresi per i giorni prima della data di inizio. Lasciare vuoto se la dashboard non ha ancora una rimunerazione; i giorni prima della data di inizio valgono allora 0."
+        },
+        "description": "L'integrazione non modifica mai la configurazione della dashboard energia. La sua statistica compare nella dashboard solo dopo averla selezionata voi stessi."
+      },
       "reconfigure": {
         "title": "Riconfigurare",
         "data": {
@@ -149,16 +159,18 @@
         "description": "Le modifiche valgono dal giorno indicato. I giorni precedenti mantengono i valori precedenti."
       },
       "settings": {
-        "title": "Data di inizio e modalità demo",
+        "title": "Modalità demo e data di inizio",
         "data": {
+          "demo_mode": "Modalità demo (solo calcolare, non scrivere nulla)",
           "start_date": "Data di inizio",
-          "demo_mode": "Modalità demo (solo calcolare, non scrivere nulla)"
+          "previous_statistic": "Statistica di rimunerazione attuale della dashboard energia"
         },
         "data_description": {
-          "start_date": "Prima di questo giorno non viene calcolato né scritto nulla. Indicate il giorno da cui il gestore di rete remunera secondo le nuove regole.",
-          "demo_mode": "Mostra prezzi e totale calcolato come sensori, ma non crea alcuna statistica. La dashboard energia non viene comunque modificata."
+          "demo_mode": "Consigliato per i test. L'integrazione calcola e mostra i valori solo come sensori; non crea né modifica alcuna statistica. Disattivarla per usare il risultato nella dashboard energia.",
+          "start_date": "Da questo giorno l'integrazione calcola la rimunerazione. Prima di questo giorno la sua statistica riprende la statistica di rimunerazione attuale (sotto), la dashboard energia mostra quindi gli stessi valori di oggi. Indicate il giorno da cui il gestore di rete remunera secondo le nuove regole; può essere nel futuro.",
+          "previous_statistic": "La rimunerazione che la dashboard energia mostra oggi per questo sensore (precompilata se trovata). I suoi valori sono ripresi per i giorni prima della data di inizio. Lasciare vuoto se la dashboard non ha ancora una rimunerazione; i giorni prima della data di inizio valgono allora 0."
         },
-        "description": "Una modifica della data di inizio ricalcola la statistica propria dell'integrazione al prossimo aggiornamento."
+        "description": "L'integrazione non modifica mai la configurazione della dashboard energia. La sua statistica compare nella dashboard solo dopo averla selezionata voi stessi."
       },
       "billing": {
         "title": "Fatturazione",
@@ -218,7 +230,7 @@
         "title": "Opzioni",
         "menu_options": {
           "change": "Impianto o fatturazione modificati (da una data)",
-          "settings": "Data di inizio e modalità demo"
+          "settings": "Modalità demo, data di inizio, statistica attuale"
         }
       }
     },

@@ -5,15 +5,11 @@
         "title": "Plant",
         "data": {
           "name": "Name",
-          "energy_entity": "Energy fed into the grid",
-          "start_date": "Start date",
-          "demo_mode": "Demo mode (calculate only, write nothing)"
+          "energy_entity": "Energy fed into the grid"
         },
         "data_description": {
           "name": "Shown as device name, e.g. the name of the plant.",
-          "energy_entity": "Total energy fed into the grid (kWh, total increasing), e.g. the return meter of the grid connection.",
-          "start_date": "Nothing is calculated or written before this day. Set it to the day from which your utility pays according to the new rules.",
-          "demo_mode": "Shows prices and the calculated total as sensors, but creates no statistic. Your energy dashboard is not affected in any case."
+          "energy_entity": "Total energy fed into the grid (kWh, total increasing), e.g. the return meter of the grid connection."
         },
         "description": "Name the plant and choose the sensor that counts the energy fed into the grid."
       },
@@ -91,6 +87,20 @@
         },
         "description": "Use the price of another sensor in CHF/kWh, e.g. a dynamic tariff."
       },
+      "settings": {
+        "title": "Demo mode and start date",
+        "data": {
+          "demo_mode": "Demo mode (calculate only, write nothing)",
+          "start_date": "Start date",
+          "previous_statistic": "Current compensation statistic of the Energy dashboard"
+        },
+        "data_description": {
+          "demo_mode": "Recommended for testing. The integration calculates and shows its values as sensors only; it creates or changes no statistic. Turn it off when you want to use the result in the Energy dashboard.",
+          "start_date": "From this day on the integration calculates the compensation. Before this day its statistic copies the current compensation statistic (below), so the Energy dashboard shows the same values as today. Set the day from which your utility pays according to the new rules; it may lie in the future.",
+          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0."
+        },
+        "description": "The integration never changes your Energy dashboard configuration. Its own statistic only appears in the dashboard after you select it there yourself."
+      },
       "reconfigure": {
         "title": "Reconfigure",
         "data": {
@@ -149,16 +159,18 @@
         "description": "Changes apply from the given day. Earlier days keep the previous values."
       },
       "settings": {
-        "title": "Start date and demo mode",
+        "title": "Demo mode and start date",
         "data": {
+          "demo_mode": "Demo mode (calculate only, write nothing)",
           "start_date": "Start date",
-          "demo_mode": "Demo mode (calculate only, write nothing)"
+          "previous_statistic": "Current compensation statistic of the Energy dashboard"
         },
         "data_description": {
-          "start_date": "Nothing is calculated or written before this day. Set it to the day from which your utility pays according to the new rules.",
-          "demo_mode": "Shows prices and the calculated total as sensors, but creates no statistic. Your energy dashboard is not affected in any case."
+          "demo_mode": "Recommended for testing. The integration calculates and shows its values as sensors only; it creates or changes no statistic. Turn it off when you want to use the result in the Energy dashboard.",
+          "start_date": "From this day on the integration calculates the compensation. Before this day its statistic copies the current compensation statistic (below), so the Energy dashboard shows the same values as today. Set the day from which your utility pays according to the new rules; it may lie in the future.",
+          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0."
         },
-        "description": "Changing the start date recalculates the integration's own statistic at the next update."
+        "description": "The integration never changes your Energy dashboard configuration. Its own statistic only appears in the dashboard after you select it there yourself."
       },
       "billing": {
         "title": "Billing",
@@ -218,7 +230,7 @@
         "title": "Options",
         "menu_options": {
           "change": "Plant or billing changed (from a date)",
-          "settings": "Start date and demo mode"
+          "settings": "Demo mode, start date, previous statistic"
         }
       }
     },
