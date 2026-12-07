@@ -1,5 +1,5 @@
 pytest-homeassistant-custom-component==0.13.375
-# Until 0.1.0a1 is on PyPI:
-ch-feedin-compensation @ git+https://github.com/vistalba/ch-feedin-compensation@claude/initial-implementation
+# Until 0.1.0a1 is on PyPI (then: ch-feedin-compensation==0.1.0a1):
+ch-feedin-compensation @ git+https://github.com/vistalba/ch-feedin-compensation@0.1.0a1
 ruff
 mypy
