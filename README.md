@@ -1,3 +1,5 @@
+<img src="custom_components/ch_feedin_compensation/brand/icon.png" alt="" width="96" align="right">
+
 # Swiss Feed-in Compensation for Home Assistant
 
 > **Work in progress** – alpha, not yet released.
