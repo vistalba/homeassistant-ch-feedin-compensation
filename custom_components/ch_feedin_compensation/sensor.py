@@ -81,6 +81,10 @@ SENSORS: tuple[FeedinSensorDescription, ...] = (
         # No state class: the long-term statistic is the external statistic
         # written by the integration (avoids a second, uncorrected statistic).
         value_fn=lambda d: _round(d.total_chf, 4),
+        attributes_fn=lambda d: {
+            "demo_mode": d.demo_mode,
+            "start_date": d.start_date.isoformat() if d.start_date else None,
+        },
     ),
     FeedinSensorDescription(
         key="minimum_price",

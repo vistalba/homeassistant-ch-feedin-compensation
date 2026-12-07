@@ -21,6 +21,9 @@ from ch_feedin_compensation import (
 )
 from ch_feedin_compensation.sources import EntsoeClient
 from ch_feedin_compensation.timeutil import local_midnight_utc
+from homeassistant.components.energy.data import (
+    async_get_manager as async_get_energy_manager,
+)
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -42,6 +45,7 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    StatisticSelector,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -52,6 +56,7 @@ from .const import (
     CONF_BILLING_MODE,
     CONF_CAPACITY_KWP,
     CONF_COMMISSIONING_DATE,
+    CONF_DEMO_MODE,
     CONF_ENERGY_ENTITY,
     CONF_ENTSOE_TOKEN,
     CONF_FIXED_PRICE,
@@ -59,16 +64,19 @@ from .const import (
     CONF_HISTORY,
     CONF_MINIMUM_OVERRIDE_RP,
     CONF_NEGATIVE_SPOT,
+    CONF_PREVIOUS_STATISTIC,
     CONF_PRICE_ENTITY,
     CONF_PROVISIONAL_DIFFERENCE,
     CONF_PROVISIONAL_FIXED,
     CONF_PROVISIONAL_PRICE,
     CONF_SELF_CONSUMPTION,
     CONF_SMART_METER_SINCE,
+    CONF_START_DATE,
     CONF_SURCHARGE_RP,
     CONF_TECHNOLOGY,
     CONF_VALID_FROM,
     CONF_VAT_RATE,
+    DEFAULT_START_DATE,
     DOMAIN,
 )
 from .repairs import async_create_recalculate_issue
@@ -121,7 +129,7 @@ def plant_schema(defaults: Mapping[str, Any]) -> vol.Schema:
                 _select([t.value for t in Technology], CONF_TECHNOLOGY)
             ),
             _required(defaults, CONF_CAPACITY_KWP, 10): _number(
-                0.1, 100000, 0.01, "kW"
+                0.1, 100000, 0.01, "kW / kWp"
             ),
             _required(defaults, CONF_SELF_CONSUMPTION, True): BooleanSelector(),
             _required(defaults, CONF_COMMISSIONING_DATE, "2020-01-01"): (
@@ -174,6 +182,35 @@ def legal_schema(defaults: Mapping[str, Any], *, with_token: bool) -> vol.Schema
             TextSelectorConfig(type=TextSelectorType.PASSWORD)
         )
     return vol.Schema(schema)
+
+
+def settings_schema(defaults: Mapping[str, Any]) -> vol.Schema:
+    """Return the schema of the general settings."""
+    return vol.Schema(
+        {
+            _required(defaults, CONF_DEMO_MODE, True): BooleanSelector(),
+            _required(defaults, CONF_START_DATE, DEFAULT_START_DATE): DateSelector(),
+            _optional(defaults, CONF_PREVIOUS_STATISTIC): StatisticSelector(),
+        }
+    )
+
+
+async def suggest_previous_statistic(hass: HomeAssistant, energy: str) -> str | None:
+    """Return the compensation statistic the Energy dashboard uses for ``energy``."""
+    manager = await async_get_energy_manager(hass)
+    prefs: Mapping[str, Any] = manager.data or {}
+    for source in prefs.get("energy_sources", []):
+        if source.get("type") != "grid" or source.get("stat_energy_to") != energy:
+            continue
+        if stat := source.get("stat_compensation"):
+            return str(stat)
+        if (
+            source.get("entity_energy_price_export")
+            or source.get("number_energy_price_export") is not None
+        ):
+            # Statistic of the cost sensor the Energy integration creates.
+            return f"{energy}_compensation"
+    return None
 
 
 FIXED_SCHEMA = vol.Schema(
@@ -244,6 +281,7 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialise the flow."""
         self._data: dict[str, Any] = {}
         self._values: dict[str, Any] = {}
+        self._settings: dict[str, Any] = {}
 
     @staticmethod
     @callback
@@ -313,7 +351,7 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
                 if token:
                     self._data[CONF_ENTSOE_TOKEN] = token
                 self._values.update(user_input)
-                return self._create()
+                return await self.async_step_settings()
         return self.async_show_form(
             step_id="legal",
             data_schema=legal_schema(user_input or {}, with_token=True),
@@ -326,7 +364,7 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the fixed price agreed with the utility."""
         if user_input is not None:
             self._values.update(user_input)
-            return self._create()
+            return await self.async_step_settings()
         return self.async_show_form(step_id="fixed", data_schema=FIXED_SCHEMA)
 
     async def async_step_price_entity(
@@ -335,14 +373,30 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
         """Price taken from another sensor."""
         if user_input is not None:
             self._data[CONF_PRICE_ENTITY] = user_input[CONF_PRICE_ENTITY]
-            return self._create()
+            return await self.async_step_settings()
         return self.async_show_form(
             step_id="price_entity", data_schema=PRICE_ENTITY_SCHEMA
         )
 
+    async def async_step_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Demo mode, start date and previous statistic."""
+        if user_input is None:
+            defaults: dict[str, Any] = {}
+            if previous := await suggest_previous_statistic(
+                self.hass, self._data[CONF_ENERGY_ENTITY]
+            ):
+                defaults[CONF_PREVIOUS_STATISTIC] = previous
+            return self.async_show_form(
+                step_id="settings", data_schema=settings_schema(defaults)
+            )
+        self._settings = user_input
+        return self._create()
+
     def _create(self) -> ConfigFlowResult:
         snapshot = snapshot_dict({**self._values, CONF_VALID_FROM: INITIAL_VALID_FROM})
-        options: dict[str, Any] = {CONF_HISTORY: [snapshot]}
+        options: dict[str, Any] = {**self._settings, CONF_HISTORY: [snapshot]}
         if price_entity := self._data.pop(CONF_PRICE_ENTITY, None):
             options[CONF_PRICE_ENTITY] = price_entity
         title = self._data.pop(CONF_NAME)
@@ -424,6 +478,28 @@ class FeedinOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Choose what to change."""
+        return self.async_show_menu(step_id="init", menu_options=["change", "settings"])
+
+    async def async_step_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Start date and demo mode."""
+        if user_input is not None:
+            # A changed start date is applied to the integration's own
+            # statistic at the next update (engine compares the stored start).
+            options = {**self.config_entry.options, **user_input}
+            if CONF_PREVIOUS_STATISTIC not in user_input:
+                options.pop(CONF_PREVIOUS_STATISTIC, None)
+            return self.async_create_entry(data=options)
+        return self.async_show_form(
+            step_id="settings",
+            data_schema=settings_schema(self.config_entry.options),
+        )
+
+    async def async_step_change(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Valid-from date and plant data."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -442,7 +518,7 @@ class FeedinOptionsFlow(OptionsFlowWithReload):
                 ): DateSelector()
             }
         ).extend(plant_schema(defaults).schema)
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="change", data_schema=schema, errors=errors)
 
     async def async_step_billing(
         self, user_input: dict[str, Any] | None = None
@@ -508,7 +584,7 @@ class FeedinOptionsFlow(OptionsFlowWithReload):
         ]
         history.append(snapshot)
         history.sort(key=lambda s: s[CONF_VALID_FROM])
-        options: dict[str, Any] = {CONF_HISTORY: history}
+        options: dict[str, Any] = {**self.config_entry.options, CONF_HISTORY: history}
         price_entity = self._price_entity or self.config_entry.options.get(
             CONF_PRICE_ENTITY
         )

@@ -6,6 +6,10 @@
 
 Shows the correct Swiss feed-in compensation (Einspeisevergütung / rétribution de l'injection) in CHF in the Home Assistant **Energy dashboard** and corrects past periods automatically once the Swiss Federal Office of Energy (BFE) publishes the quarterly reference market price (RMP).
 
+**→ [User guide](docs/user-guide.md)**: every setting explained, Energy dashboard setup with screenshots, effect on your statistics.
+
+**Safe by design:** the integration never changes your Energy dashboard configuration or the statistics of other sensors. It writes only its own statistic, and not even that in **demo mode** (default for new plants). Before the configurable **start date**, its statistic is a 1:1 copy of the compensation your dashboard shows today.
+
 Calculation logic, price sources and legal rules live in the client library [`ch-feedin-compensation`](https://github.com/vistalba/ch-feedin-compensation). The functional specification is in [`docs/FSD-ch_feedin_compensation.md`](docs/FSD-ch_feedin_compensation.md).
 
 ## What it does
@@ -66,24 +70,29 @@ Requires Home Assistant 2026.7 or newer with the recorder enabled.
 | Step | Parameter | Description |
 |---|---|---|
 | Plant | Name, energy sensor | Sensor of the energy fed into the grid (kWh, `total_increasing`, with long-term statistics). |
-| Plant data | Technology, capacity, self-consumption, commissioning date, smart meter since | Determine the minimum compensation and the applicable rule. |
+| Plant data | Technology, capacity, self-consumption, commissioning date, smart meter since | Determine the minimum compensation and the applicable rule. PV capacity = DC peak power of the modules in kWp (Art. 13 EnV), not the inverter power. |
 | Billing | Mode, surcharge, VAT rate | *Legal (automatic)*, *Fixed price* or *Price from sensor*. VAT only if you are VAT-registered. |
 | Legal | Calculation rule, provisional price, difference amount, negative spot prices, minimum override, ENTSO-E token | Defaults follow the law. |
+| Settings | Demo mode, start date, current compensation statistic | Demo mode (default on): calculate only, write no statistic. Start date: the integration calculates from this day; before it, its statistic copies the current compensation statistic of the Energy dashboard (pre-filled). |
 
-**Options** add a dated configuration change (e.g. smart meter installed, plant extended). A change valid from a past day creates a repair issue that shows the effect and recalculates on confirmation. **Reconfigure** changes the energy sensor or the ENTSO-E token.
+**Options** (menu): *Plant or billing changed (from a date)* adds a dated configuration change (e.g. smart meter installed, plant extended); a change valid from a past day creates a repair issue that shows the effect and recalculates on confirmation. *Demo mode, start date, previous statistic* changes the settings above. **Reconfigure** changes the energy sensor or the ENTSO-E token.
+
+Details for every field: [user guide](docs/user-guide.md#4-setup-wizard-field-by-field).
 
 ### Energy dashboard
 
-Settings → Dashboards → Energy → *Return to grid* → your sensor → *Use an entity tracking the total compensation* → select the statistic **«<Name> compensation»** (`ch_feedin_compensation:compensation_…`).
+The integration never switches the dashboard itself. When you are ready (demo mode off, recommended on or after the start date):
 
-Use the statistic, not the `Compensation total` sensor: only the statistic is corrected retroactively.
+Settings → Dashboards → Energy → *Electricity grid* → pencil of your grid connection → *Export compensation* → *Use an entity tracking the total compensation* → select the statistic **«<Name> compensation»** (`ch_feedin_compensation:compensation_…`) → Save.
+
+Use the statistic, not the `Compensation total` sensor: only the statistic is corrected retroactively. Step-by-step with screenshots, and what happens before/after the start date: [user guide, chapter 6](docs/user-guide.md#6-energy-dashboard-switching-to-the-integration).
 
 ## Entities
 
 | Entity | Description |
 |---|---|
 | Feed-in price | Price of the current hour in CHF/kWh; attributes: status (final / provisional / estimated / pending), rule, legal basis, RMP, minimum, spot, FX. |
-| Compensation total | Cumulative compensation (value of the statistic). |
+| Compensation total | Cumulative compensation (value of the statistic; in demo mode the calculated value). Attributes: demo mode, start date. |
 | Reference market price | Latest published RMP for the plant's technology. |
 | Minimum compensation (diagnostic) | Applicable minimum in CHF/kWh. |
 | Last statistic update (diagnostic) | Time of the last write. |
@@ -127,7 +136,7 @@ Every hour at minute 12 (after the recorder has compiled the hourly statistics) 
 
 ## Removal
 
-Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete. The stored price cache and the compensation statistic are removed. Remove the statistic from the energy dashboard first.
+Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete. The price cache is removed. The integration's statistic is kept if the Energy dashboard still uses it (history stays visible, no new hours), otherwise it is deleted. Other statistics are never touched. See [user guide, chapter 11](docs/user-guide.md#11-switching-back-and-removing-the-integration).
 
 ## License
 

@@ -8,8 +8,10 @@
           "energy_entity": "Ins Netz eingespeiste Energie"
         },
         "data_description": {
+          "name": "Wird als Gerätename angezeigt, z. B. der Name der Anlage.",
           "energy_entity": "Total ins Netz eingespeiste Energie (kWh, stetig steigend), z. B. der Rücklieferzähler."
-        }
+        },
+        "description": "Benennen Sie die Anlage und wählen Sie den Sensor, der die ins Netz eingespeiste Energie zählt."
       },
       "plant": {
         "title": "Anlagedaten",
@@ -21,10 +23,13 @@
           "smart_meter_since": "Smart Meter installiert am"
         },
         "data_description": {
-          "capacity_kwp": "Massgebend für die Minimalvergütung (Art. 15 EnG).",
+          "technology": "Bestimmt den Referenz-Marktpreis und die Minimalvergütung.",
+          "capacity_kwp": "Photovoltaik: Gleichstrom-Spitzenleistung der Module in kWp (Vorderseite, gemäss Datenblatt), nicht die Wechselrichterleistung. Wasserkraft: mittlere mechanische Bruttoleistung. Wind und Biomasse: Nennleistung des Generators. Massgebend für die Minimalvergütung (Art. 13 EnV).",
           "self_consumption": "Nur relevant für Photovoltaikanlagen ab 30 kW.",
+          "commissioning_date": "Anlagen mit Inbetriebnahme vor 2027 können 2027 die Übergangsregel nutzen.",
           "smart_meter_since": "Leer lassen ohne Smart Meter. Beendet die Übergangsregel 2027 (Art. 80c EnV) an diesem Tag."
-        }
+        },
+        "description": "Diese Angaben bestimmen die Minimalvergütung und welche gesetzliche Regel gilt."
       },
       "billing": {
         "title": "Abrechnung",
@@ -34,9 +39,11 @@
           "vat_rate_percent": "MWST-Satz (nur wenn MWST-pflichtig)"
         },
         "data_description": {
+          "billing_mode": "Gesetzlich: automatisch gemäss Gesetz berechnet. Die anderen Optionen nur wählen, wenn Ihr Netzbetreiber einen anderen Preis bezahlt.",
           "surcharge_rp": "Zusätzlicher Betrag des Netzbetreibers pro kWh, exkl. MWST.",
           "vat_rate_percent": "Leer lassen, wenn Sie nicht MWST-pflichtig sind."
-        }
+        },
+        "description": "Wie vergütet Ihr Netzbetreiber die eingespeiste Energie?"
       },
       "legal": {
         "title": "Gesetzliche Vergütung",
@@ -51,6 +58,11 @@
         },
         "data_description": {
           "forced_rule": "Automatisch wählt für jeden Tag die gesetzlich vorgeschriebene Regel.",
+          "provisional_price": "Gilt im laufenden Quartal, bis das BFE den Referenzpreis publiziert; danach wird das Quartal automatisch korrigiert.",
+          "provisional_fixed_chf_kwh": "Nur bei «Fixer Wert» verwendet.",
+          "provisional_difference": "Ab 2027 wird das Minimum über einen vierteljährlichen Differenzbetrag erreicht; diese Wahl gilt, bis er bekannt ist.",
+          "negative_spot": "Ab 2027: Stunden mit negativen Marktpreisen reduzieren die Vergütung gemäss Gesetz.",
+          "minimum_override_rp": "Leer lassen. Nur wenn Ihr Netzbetreiber ein anderes Minimum anwendet.",
           "entsoe_token": "Primäre Spotpreis-Quelle. Ohne Token wird Energy-Charts verwendet."
         },
         "description": "Vergütung nach Art. 15 EnG und Art. 12/12a/80c EnV."
@@ -59,7 +71,11 @@
         "title": "Fixpreis",
         "data": {
           "fixed_price_chf_kwh": "Preis"
-        }
+        },
+        "data_description": {
+          "fixed_price_chf_kwh": "Preis pro kWh exkl. MWST gemäss Vereinbarung mit Ihrem Netzbetreiber."
+        },
+        "description": "Ein fixer Preis pro kWh, z. B. aus einem Vertrag mit Ihrem Netzbetreiber."
       },
       "price_entity": {
         "title": "Preis-Sensor",
@@ -68,7 +84,22 @@
         },
         "data_description": {
           "price_entity": "Dessen Stundenmittel wird als Preis verwendet."
-        }
+        },
+        "description": "Preis eines anderen Sensors in CHF/kWh verwenden, z. B. ein dynamischer Tarif."
+      },
+      "settings": {
+        "title": "Demo-Modus und Startdatum",
+        "data": {
+          "demo_mode": "Demo-Modus (nur berechnen, nichts schreiben)",
+          "start_date": "Startdatum",
+          "previous_statistic": "Bisherige Vergütungsstatistik des Energy Dashboards"
+        },
+        "data_description": {
+          "demo_mode": "Empfohlen zum Testen. Die Integration berechnet und zeigt ihre Werte nur als Sensoren; sie erstellt oder ändert keine Statistik. Ausschalten, wenn Sie das Ergebnis im Energy Dashboard verwenden wollen.",
+          "start_date": "Ab diesem Tag berechnet die Integration die Vergütung. Vor diesem Tag übernimmt ihre Statistik die bisherige Vergütungsstatistik (unten), das Energy Dashboard zeigt dort also dieselben Werte wie heute. Setzen Sie den Tag, ab dem Ihr Netzbetreiber nach den neuen Regeln vergütet; er darf in der Zukunft liegen.",
+          "previous_statistic": "Die Vergütung, die das Energy Dashboard heute für diesen Sensor zeigt (vorausgefüllt, falls gefunden). Ihre Werte werden für die Tage vor dem Startdatum übernommen. Leer lassen, wenn das Dashboard noch keine Vergütung hat; die Tage vor dem Startdatum sind dann 0. Endet sie vor dem Startdatum (Dashboard bereits umgestellt), rechnet die Integration ab dort."
+        },
+        "description": "Die Integration ändert die Konfiguration Ihres Energy Dashboards nie. Ihre eigene Statistik erscheint erst im Dashboard, wenn Sie sie dort selbst auswählen."
       },
       "reconfigure": {
         "title": "Neu konfigurieren",
@@ -79,7 +110,8 @@
         "data_description": {
           "energy_entity": "Total ins Netz eingespeiste Energie (kWh, stetig steigend), z. B. der Rücklieferzähler.",
           "entsoe_token": "Primäre Spotpreis-Quelle. Ohne Token wird Energy-Charts verwendet."
-        }
+        },
+        "description": "Energie-Sensor oder ENTSO-E-Token ändern. Anlagedaten werden in den Optionen geändert."
       },
       "reauth_confirm": {
         "title": "ENTSO-E-Token abgelehnt",
@@ -106,7 +138,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "change": {
         "title": "Anlage oder Abrechnung ändern",
         "data": {
           "valid_from": "Gültig ab",
@@ -118,10 +150,27 @@
         },
         "data_description": {
           "valid_from": "Tag, ab dem die neuen Werte gelten. Ein vergangener Tag berechnet die Statistik ab diesem Tag neu.",
-          "capacity_kwp": "Massgebend für die Minimalvergütung (Art. 15 EnG).",
+          "technology": "Bestimmt den Referenz-Marktpreis und die Minimalvergütung.",
+          "capacity_kwp": "Photovoltaik: Gleichstrom-Spitzenleistung der Module in kWp (Vorderseite, gemäss Datenblatt), nicht die Wechselrichterleistung. Wasserkraft: mittlere mechanische Bruttoleistung. Wind und Biomasse: Nennleistung des Generators. Massgebend für die Minimalvergütung (Art. 13 EnV).",
           "self_consumption": "Nur relevant für Photovoltaikanlagen ab 30 kW.",
+          "commissioning_date": "Anlagen mit Inbetriebnahme vor 2027 können 2027 die Übergangsregel nutzen.",
           "smart_meter_since": "Leer lassen ohne Smart Meter. Beendet die Übergangsregel 2027 (Art. 80c EnV) an diesem Tag."
-        }
+        },
+        "description": "Änderungen gelten ab dem angegebenen Tag. Frühere Tage behalten die bisherigen Werte."
+      },
+      "settings": {
+        "title": "Demo-Modus und Startdatum",
+        "data": {
+          "demo_mode": "Demo-Modus (nur berechnen, nichts schreiben)",
+          "start_date": "Startdatum",
+          "previous_statistic": "Bisherige Vergütungsstatistik des Energy Dashboards"
+        },
+        "data_description": {
+          "demo_mode": "Empfohlen zum Testen. Die Integration berechnet und zeigt ihre Werte nur als Sensoren; sie erstellt oder ändert keine Statistik. Ausschalten, wenn Sie das Ergebnis im Energy Dashboard verwenden wollen.",
+          "start_date": "Ab diesem Tag berechnet die Integration die Vergütung. Vor diesem Tag übernimmt ihre Statistik die bisherige Vergütungsstatistik (unten), das Energy Dashboard zeigt dort also dieselben Werte wie heute. Setzen Sie den Tag, ab dem Ihr Netzbetreiber nach den neuen Regeln vergütet; er darf in der Zukunft liegen.",
+          "previous_statistic": "Die Vergütung, die das Energy Dashboard heute für diesen Sensor zeigt (vorausgefüllt, falls gefunden). Ihre Werte werden für die Tage vor dem Startdatum übernommen. Leer lassen, wenn das Dashboard noch keine Vergütung hat; die Tage vor dem Startdatum sind dann 0. Endet sie vor dem Startdatum (Dashboard bereits umgestellt), rechnet die Integration ab dort."
+        },
+        "description": "Die Integration ändert die Konfiguration Ihres Energy Dashboards nie. Ihre eigene Statistik erscheint erst im Dashboard, wenn Sie sie dort selbst auswählen."
       },
       "billing": {
         "title": "Abrechnung",
@@ -131,9 +180,11 @@
           "vat_rate_percent": "MWST-Satz (nur wenn MWST-pflichtig)"
         },
         "data_description": {
+          "billing_mode": "Gesetzlich: automatisch gemäss Gesetz berechnet. Die anderen Optionen nur wählen, wenn Ihr Netzbetreiber einen anderen Preis bezahlt.",
           "surcharge_rp": "Zusätzlicher Betrag des Netzbetreibers pro kWh, exkl. MWST.",
           "vat_rate_percent": "Leer lassen, wenn Sie nicht MWST-pflichtig sind."
-        }
+        },
+        "description": "Wie vergütet Ihr Netzbetreiber die eingespeiste Energie?"
       },
       "legal": {
         "title": "Gesetzliche Vergütung",
@@ -146,7 +197,12 @@
           "minimum_override_rp": "Minimalvergütung übersteuern"
         },
         "data_description": {
-          "forced_rule": "Automatisch wählt für jeden Tag die gesetzlich vorgeschriebene Regel."
+          "forced_rule": "Automatisch wählt für jeden Tag die gesetzlich vorgeschriebene Regel.",
+          "provisional_price": "Gilt im laufenden Quartal, bis das BFE den Referenzpreis publiziert; danach wird das Quartal automatisch korrigiert.",
+          "provisional_fixed_chf_kwh": "Nur bei «Fixer Wert» verwendet.",
+          "provisional_difference": "Ab 2027 wird das Minimum über einen vierteljährlichen Differenzbetrag erreicht; diese Wahl gilt, bis er bekannt ist.",
+          "negative_spot": "Ab 2027: Stunden mit negativen Marktpreisen reduzieren die Vergütung gemäss Gesetz.",
+          "minimum_override_rp": "Leer lassen. Nur wenn Ihr Netzbetreiber ein anderes Minimum anwendet."
         },
         "description": "Vergütung nach Art. 15 EnG und Art. 12/12a/80c EnV."
       },
@@ -154,7 +210,11 @@
         "title": "Fixpreis",
         "data": {
           "fixed_price_chf_kwh": "Preis"
-        }
+        },
+        "data_description": {
+          "fixed_price_chf_kwh": "Preis pro kWh exkl. MWST gemäss Vereinbarung mit Ihrem Netzbetreiber."
+        },
+        "description": "Ein fixer Preis pro kWh, z. B. aus einem Vertrag mit Ihrem Netzbetreiber."
       },
       "price_entity": {
         "title": "Preis-Sensor",
@@ -163,6 +223,14 @@
         },
         "data_description": {
           "price_entity": "Dessen Stundenmittel wird als Preis verwendet."
+        },
+        "description": "Preis eines anderen Sensors in CHF/kWh verwenden, z. B. ein dynamischer Tarif."
+      },
+      "init": {
+        "title": "Optionen",
+        "menu_options": {
+          "change": "Anlage oder Abrechnung geändert (ab Datum)",
+          "settings": "Demo-Modus, Startdatum, bisherige Statistik"
         }
       }
     },

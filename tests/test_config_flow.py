@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from ch_feedin_compensation import SourceAuthenticationError, SourceUnavailableError
 import pytest
 
 from custom_components.ch_feedin_compensation.const import CONF_ENTSOE_TOKEN, DOMAIN
+from homeassistant.components.energy.data import (
+    async_get_manager as async_get_energy_manager,
+)
 from homeassistant.components.recorder import Recorder
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
@@ -54,6 +58,14 @@ async def _start(hass: HomeAssistant) -> str:
     return result["flow_id"]
 
 
+async def _settings(hass: HomeAssistant, result: Any, **values: Any) -> Any:
+    """Submit the final settings step."""
+    assert result["step_id"] == "settings"
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"demo_mode": False, "start_date": "2026-01-01", **values}
+    )
+
+
 async def test_full_flow_legal_with_token(
     recorder_mock: Recorder, hass: HomeAssistant, env: None
 ) -> None:
@@ -87,6 +99,7 @@ async def test_full_flow_legal_with_token(
         result = await hass.config_entries.flow.async_configure(
             flow_id, {**LEGAL, CONF_ENTSOE_TOKEN: "good"}
         )
+    result = await _settings(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Solar"
     assert result["data"] == {"energy_entity": ENERGY_ENTITY, CONF_ENTSOE_TOKEN: "good"}
@@ -110,6 +123,7 @@ async def test_flow_fixed_price(
     result = await hass.config_entries.flow.async_configure(
         flow_id, {"fixed_price_chf_kwh": 0.11}
     )
+    result = await _settings(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["options"]["history"][0]["fixed_price_chf_kwh"] == "0.11"
 
@@ -127,6 +141,7 @@ async def test_flow_price_entity(
     result = await hass.config_entries.flow.async_configure(
         flow_id, {"price_entity": "sensor.tariff"}
     )
+    result = await _settings(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["options"]["price_entity"] == "sensor.tariff"
     assert result["options"]["history"][0]["fixed_price_chf_kwh"] is None
@@ -217,7 +232,10 @@ async def test_options_add_snapshot(
     entry = make_entry()
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["step_id"] == "init"
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "change"}
+    )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"valid_from": "2099-01-01", **PLANT, "capacity_kwp": 40}
     )
@@ -245,6 +263,10 @@ async def test_options_invalid_and_replace(
     entry = make_entry()
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "change"}
+    )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {"valid_from": "2026-01-01", **PLANT, "commissioning_date": "2099-01-01"},
@@ -261,3 +283,62 @@ async def test_options_invalid_and_replace(
     assert len(entry.options["history"]) == 1
     assert entry.options["history"][0]["capacity_kwp"] == "5.0"
     assert BASE_SNAPSHOT["capacity_kwp"] == "12"
+
+
+async def test_settings_and_defaults(
+    recorder_mock: Recorder, hass: HomeAssistant, env: None
+) -> None:
+    """Settings are stored as general options; the previous statistic is suggested."""
+    manager = await async_get_energy_manager(hass)
+    await manager.async_update(
+        {
+            "energy_sources": [
+                {
+                    "type": "grid",
+                    "stat_energy_from": None,
+                    "stat_energy_to": ENERGY_ENTITY,
+                    "stat_cost": None,
+                    "entity_energy_price": None,
+                    "number_energy_price": None,
+                    "stat_compensation": None,
+                    "entity_energy_price_export": None,
+                    "number_energy_price_export": 0.1,
+                    "cost_adjustment_day": 0,
+                }
+            ]
+        }
+    )
+    flow_id = await _start(hass)
+    await hass.config_entries.flow.async_configure(flow_id, PLANT)
+    await hass.config_entries.flow.async_configure(flow_id, BILLING_LEGAL)
+    result = await hass.config_entries.flow.async_configure(flow_id, LEGAL)
+    schema = result["data_schema"].schema
+    defaults = {str(k): k.default() for k in schema if callable(k.default)}
+    suggested = {str(k): (k.description or {}).get("suggested_value") for k in schema}
+    assert suggested["previous_statistic"] == f"{ENERGY_ENTITY}_compensation"
+    assert defaults["demo_mode"] is True
+    result = await _settings(
+        hass,
+        result,
+        start_date="2027-01-01",
+        demo_mode=True,
+        previous_statistic=f"{ENERGY_ENTITY}_compensation",
+    )
+    assert result["options"]["start_date"] == "2027-01-01"
+    assert result["options"]["demo_mode"] is True
+    assert result["options"]["previous_statistic"] == f"{ENERGY_ENTITY}_compensation"
+
+    entry = result["result"]
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    assert result["step_id"] == "settings"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"start_date": "2026-07-01", "demo_mode": False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["start_date"] == "2026-07-01"
+    assert entry.options["demo_mode"] is False
+    assert "previous_statistic" not in entry.options
+    assert len(entry.options["history"]) == 1

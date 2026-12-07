@@ -3,7 +3,7 @@
 | Feld | Wert |
 |---|---|
 | Dokument | Functional Specification Document (FSD) |
-| Version | 0.6 (freigegeben, an Umsetzung angeglichen) |
+| Version | 0.7 (freigegeben, an Umsetzung angeglichen) |
 | Datum | 2026-12-07 |
 | Status | Wartet auf Freigabe – keine Umsetzung vor Sign-off (Kapitel 7) |
 | Name / Domain | Swiss Feed-in Compensation / `ch_feedin_compensation` (entschieden, Anhang C) |
@@ -649,6 +649,30 @@ Die Library ist ohne HA lauffähig und testbar (keine HA-Imports), asynchron, mi
 - BR-3.5.3b: Gleichzeitig läuft höchstens ein Backfill pro Config Entry; die stündliche Fortschreibung pausiert währenddessen.
 - BR-3.5.3c: Verfahren, Invariante und Selbstheilung siehe Anhang E.
 
+##### FR-3.5.4: Demo-Modus, Startdatum und bisherige Statistik
+
+| Field | Value |
+|---|---|
+| **ID** | FR-3.5.4 |
+| **Title** | Schutz bestehender Energy-Dashboard-Daten |
+| **Description** | Das System SHALL nie die Energy-Dashboard-Konfiguration oder Statistiken anderer Quellen ändern. Im Demo-Modus SHALL es keine Statistik schreiben. Vor dem Startdatum SHALL seine Statistik eine Kopie der bisherigen Vergütungsstatistik sein; ab dem Startdatum rechnet es selbst. |
+| **Priority** | Must |
+| **Source** | Benutzeranforderung 2026-12-07 |
+| **Dependencies** | FR-3.5.1, FR-3.5.2 |
+
+**Acceptance Criteria:**
+- GIVEN Demo-Modus aktiv, WHEN Fortschreibung, Korrektur, Backfill oder Repair-Bestätigung laufen, THEN wird keine Statistik erstellt oder geändert; die Sensoren zeigen die berechneten Werte.
+- GIVEN Startdatum 1.4.2026 und bisherige Statistik gesetzt, WHEN die Statistik geschrieben wird, THEN sind alle Stunden vor dem 1.4.2026 identisch mit der bisherigen Statistik und ab dem 1.4.2026 berechnet.
+- GIVEN Startdatum in der Zukunft, WHEN die Statistik geschrieben wird, THEN ist sie vollständig identisch mit der bisherigen Statistik.
+- GIVEN das Dashboard wurde vor dem Startdatum umgestellt (bisherige Statistik endet), WHEN weitere Stunden vor dem Startdatum anfallen, THEN werden sie berechnet statt mit 0 verbucht.
+
+**Business Rules:**
+- BR-3.5.4a: Demo-Modus ist bei neuen Anlagen standardmässig aktiv.
+- BR-3.5.4b: Die bisherige Statistik wird aus der Energy-Konfiguration vorgeschlagen (`stat_compensation` bzw. `<sensor>_compensation` bei fixem Tarif oder Preis-Entität).
+- BR-3.5.4c: Stunden, die in der bisherigen Statistik fehlen, behalten den bereits geschriebenen Wert, sonst 0. Ohne bisherige Statistik sind Stunden vor dem Startdatum 0.
+- BR-3.5.4d: Eine Änderung von Startdatum, bisheriger Statistik oder Energie-Sensor schreibt die Statistik ab dem frühesten betroffenen Zeitpunkt neu. Die letzten 48 Stunden vor dem Startdatum werden täglich erneut kopiert (verspätete Zeilen).
+- BR-3.5.4e: Die Umstellung des Energy Dashboards erfolgt ausschliesslich durch den Benutzer (Anleitung `docs/user-guide.md`).
+
 #### FR-3.6: Manueller Backfill und Actions
 
 ##### FR-3.6.1: Action Backfill
@@ -1047,7 +1071,7 @@ stateDiagram-v2
 | Neustart während Backfill | FR-3.5.3. |
 | Recorder-Purge der Energie-Statistik | Langzeitstatistik wird standardmässig nicht gelöscht; falls doch, Stunden ohne Daten bleiben unverändert und werden gemeldet. |
 | Benutzer löscht die Vergütungsstatistik | Nächste Fortschreibung erkennt fehlende Statistik und bietet vollständigen Backfill an. |
-| Entfernen des Config Entry | Statistik bleibt erhalten (Dashboard-Historie); Doku beschreibt manuelles Löschen. |
+| Entfernen des Config Entry | Statistik bleibt erhalten, wenn das Energy Dashboard sie verwendet (Historie sichtbar, keine neuen Stunden); sonst wird sie gelöscht. Cache wird immer gelöscht. |
 | Mehrere Einträge auf dieselbe Energie-Entität | Abgelehnt (BR-3.1.1c). |
 
 ### 6.4 Kritischer Ablauf: Berechnung einer Stunde
@@ -1109,6 +1133,7 @@ flowchart TD
 | 0.4 | 2026-12-07 | Claude | Entscheide OQ-2 bis OQ-8 und Name eingearbeitet |
 | 0.5 | 2026-12-07 | Claude | An Umsetzung angeglichen: FX-Quelle SNB-RSS + EZB-Fallback, Schätzung täglich, RMP-Abruffenster, Vergütungs-Sensor ohne state_class |
 | 0.6 | 2026-12-07 | Claude | Wechselkurse: Quellen, Lücken und Abweichung SNB/EZB dokumentiert (BR-3.3.4a–d) |
+| 0.7 | 2026-12-07 | Claude | Demo-Modus, Startdatum und bisherige Statistik (FR-3.5.4); Statistik bleibt beim Entfernen erhalten, wenn das Energy Dashboard sie verwendet |
 | 0.3 | 2026-12-07 | Claude | RMP-Quelle verifiziert; Backfill auf Neuschreiben bis zur Gegenwart umgestellt (nur Import-Funktion des Recorders); reale Werte in Anhang D |
 
 ---

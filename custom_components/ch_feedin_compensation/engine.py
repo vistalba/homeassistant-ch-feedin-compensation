@@ -61,6 +61,7 @@ HOUR = timedelta(hours=1)
 EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 LEGAL_START = local_midnight_utc(date(2026, 1, 1))
 SHORT_TERM_WINDOW = timedelta(days=9)
+RECOPY_WINDOW = timedelta(hours=48)
 TOLERANCE = Decimal(str(SUM_TOLERANCE))
 VERIFY_ATTEMPTS = 3
 CLOSED_STATUSES = {PriceStatus.FINAL.value, PriceStatus.NO_RULE.value}
@@ -158,9 +159,23 @@ class CompensationEngine:
         energy_entity: str,
         cache: CacheStore,
         price_provider: PriceProvider,
+        *,
+        start: datetime = LEGAL_START,
+        write_enabled: bool = True,
+        previous_statistic: str | None = None,
     ) -> None:
-        """Initialise the engine."""
+        """Initialise the engine.
+
+        ``start``: nothing is calculated before this hour.
+        ``write_enabled``: ``False`` is the demo mode (calculate only).
+        ``previous_statistic``: hours before ``start`` are copied from this
+        statistic, so switching the Energy dashboard changes nothing before
+        ``start``. Without it, hours before ``start`` are not written.
+        """
         self.hass = hass
+        self.start = max(start, LEGAL_START)
+        self.write_enabled = write_enabled
+        self.previous_statistic = previous_statistic or None
         self.energy_entity = energy_entity
         self.statistic_id = f"{DOMAIN}:compensation_{entry_id.lower()}"
         self._title = title
@@ -219,7 +234,7 @@ class CompensationEngine:
         ]
 
     async def _energy_bounds(self) -> tuple[datetime, datetime] | None:
-        """Return (first hour >= legal start, end of last hour) of the energy stat."""
+        """Return (first hour >= start, end of last hour) of the energy stat."""
         last = await self._run(
             get_last_statistics, self.hass, 1, self.energy_entity, False, {"sum"}
         )
@@ -230,8 +245,8 @@ class CompensationEngine:
         first = await self._run(
             statistics_during_period,
             self.hass,
-            LEGAL_START,
-            LEGAL_START + timedelta(days=400),
+            self.start,
+            self.start + timedelta(days=400),
             {self.energy_entity},
             "hour",
             None,
@@ -239,7 +254,94 @@ class CompensationEngine:
         )
         first_rows = first.get(self.energy_entity)
         start = _ts(first_rows[0]["start"]) if first_rows else end - HOUR
-        return max(start, LEGAL_START), end
+        start = max(start, self.start)
+        if self.previous_statistic is not None and (
+            previous := await self._first_hour(self.previous_statistic)
+        ):
+            start = min(start, previous)
+        return start, end
+
+    async def _first_hour(self, statistic_id: str) -> datetime | None:
+        """Return the first hour of a statistic."""
+        months = await self._run(
+            statistics_during_period,
+            self.hass,
+            EPOCH,
+            None,
+            {statistic_id},
+            "month",
+            None,
+            {"change"},
+        )
+        rows = months.get(statistic_id)
+        if not rows:
+            return None
+        month = _ts(rows[0]["start"])
+        hours = await self._run(
+            statistics_during_period,
+            self.hass,
+            month,
+            month + timedelta(days=32),
+            {statistic_id},
+            "hour",
+            None,
+            {"change"},
+        )
+        rows = hours.get(statistic_id)
+        return _ts(rows[0]["start"]) if rows else None
+
+    async def _calc_from(self) -> datetime:
+        """Return the first hour the integration calculates itself.
+
+        The start date, or earlier if the previous statistic ended before it
+        (the Energy dashboard was switched before the start date and Home
+        Assistant stopped recording its own compensation).
+        """
+        if self.previous_statistic is None:
+            return self.start
+        last = await self._run(
+            get_last_statistics,
+            self.hass,
+            1,
+            self.previous_statistic,
+            False,
+            {"sum"},
+        )
+        rows = last.get(self.previous_statistic)
+        if not rows:
+            return self.start
+        return max(min(self.start, _ts(rows[0]["start"]) + HOUR), LEGAL_START)
+
+    async def _previous_values(
+        self, start: datetime, end: datetime, fallback: dict[datetime, Decimal]
+    ) -> dict[datetime, Decimal]:
+        """Return the hourly values before ``self.start``.
+
+        Copied from the previous statistic; hours it does not hold keep the
+        value already written (``fallback``), otherwise 0. Without a previous
+        statistic all of them are 0.
+        """
+        end = min(end, await self._calc_from())
+        if start >= end:
+            return {}
+        if self.previous_statistic is None:
+            return dict.fromkeys(iter_hours(start, end), Decimal(0))
+        values = {h: fallback.get(h, Decimal(0)) for h in iter_hours(start, end)}
+        result = await self._run(
+            statistics_during_period,
+            self.hass,
+            start,
+            end,
+            {self.previous_statistic},
+            "hour",
+            None,
+            {"change"},
+        )
+        for row in result.get(self.previous_statistic, []):
+            hour = _ts(row["start"])
+            if hour in values and row.get("change") is not None:
+                values[hour] = _dec(row["change"])
+        return values
 
     async def _energy(
         self, start: datetime, end: datetime, now: datetime
@@ -356,9 +458,34 @@ class CompensationEngine:
             if bounds is None:
                 return
             first_hour, energy_end = bounds
-            last = await self._last_row()
             today = local_date(now)
+            if not self.write_enabled:
+                await self._sync_demo(history, first_hour, energy_end, now)
+                journal.last_daily = today
+                return
+            last = await self._last_row()
             start = journal.dirty_from
+            floor = first_hour
+            if journal.start != self.start:
+                # Start date changed: rows before the new start become 0,
+                # hours between a later old start and an earlier new one are added.
+                if last is not None and journal.start is not None:
+                    floor = min(journal.start, self.start)
+                    start = min(start or floor, floor)
+                journal.start = self.start
+            if journal.energy is None:
+                journal.energy = self.energy_entity
+            if (journal.previous, journal.energy) != (
+                self.previous_statistic,
+                self.energy_entity,
+            ):
+                # Source changed: rewrite everything.
+                if last is not None:
+                    ours = await self._first_hour(self.statistic_id)
+                    floor = min(floor, ours or floor)
+                    start = floor
+                journal.previous = self.previous_statistic
+                journal.energy = self.energy_entity
             if last is None:
                 start = first_hour
             elif journal.last_daily != today:
@@ -367,8 +494,12 @@ class CompensationEngine:
                 if (broken := await self._integrity_check()) is not None:
                     LOGGER.warning("Statistic inconsistent at %s, repairing", broken)
                     start = min(start or broken, broken)
+                recent = floor_hour(now - RECOPY_WINDOW)
+                if self.previous_statistic is not None and recent < self.start:
+                    # Pick up late rows of the previous statistic.
+                    start = min(start or recent, recent)
             if start is not None:
-                start = max(start, first_hour)
+                start = max(start, floor)
                 if start < energy_end:
                     await self._rewrite(history, start, energy_end, now, write=True)
                 journal.dirty_from = None
@@ -379,6 +510,28 @@ class CompensationEngine:
             if last is not None:
                 self.state.total_chf = last.sum
                 self.state.last_hour = last.start
+
+    async def _sync_demo(
+        self,
+        history: ConfigHistory,
+        first_hour: datetime,
+        energy_end: datetime,
+        now: datetime,
+    ) -> None:
+        """Demo mode: calculate from the start, write nothing."""
+        journal = self._cache.data.journal
+        due = (
+            self.state.last_report is None
+            or journal.dirty_from is not None
+            or journal.last_daily != local_date(now)
+        )
+        if not due or first_hour >= energy_end:
+            return
+        report = await self._rewrite(history, first_hour, energy_end, now, write=False)
+        self.state.last_report = report
+        self.state.total_chf = report.new_total
+        self.state.last_hour = energy_end - HOUR
+        journal.dirty_from = None
 
     async def async_backfill(
         self,
@@ -405,6 +558,7 @@ class CompensationEngine:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN, translation_key="empty_range"
                 )
+            dry_run = dry_run or not self.write_enabled
             report = await self._rewrite(history, start, end, now, write=not dry_run)
             if not dry_run:
                 last = await self._last_row()
@@ -435,6 +589,10 @@ class CompensationEngine:
         now: datetime,
         estimates: dict[tuple[Quarter, Technology], Decimal],
     ) -> list[HourResult]:
+        # Nothing is calculated before the configured start.
+        start = max(start, await self._calc_from())
+        if start >= end:
+            return []
         energy = await self._energy(start, end, now)
         prices = await self._prices(start, end, history, estimates)
         return CompensationCalculator(history, prices).calculate(energy)
@@ -450,13 +608,9 @@ class CompensationEngine:
             for q, v in self._cache.data.journal.estimates.items()
         }
         results = await self._calculate(history, start, end, now, estimates)
-        plan = plan_rewrite(
-            last.sum,
-            [],
-            {r.start: r.compensation_chf for r in results},
-            start,
-            end,
-        )
+        values = await self._previous_values(start, end, {})
+        values |= {r.start: r.compensation_chf for r in results}
+        plan = plan_rewrite(last.sum, [], values, start, end)
         await self._write(plan)
         journal = self._cache.data.journal
         for summary in summarize(results):
@@ -488,13 +642,11 @@ class CompensationEngine:
                 anchor = row.sum
             else:
                 existing.append(row)
-        plan = plan_rewrite(
-            anchor,
-            existing,
-            {r.start: r.compensation_chf for r in in_range},
-            start,
-            end,
+        values = await self._previous_values(
+            start, end, {r.start: r.state for r in existing}
         )
+        values |= {r.start: r.compensation_chf for r in in_range}
+        plan = plan_rewrite(anchor, existing, values, start, end)
         changed = _changed(existing, plan.rows)
         if write and changed:
             await self._write(plan)

@@ -8,8 +8,10 @@
           "energy_entity": "Énergie injectée dans le réseau"
         },
         "data_description": {
+          "name": "Affiché comme nom de l'appareil, p. ex. le nom de l'installation.",
           "energy_entity": "Énergie totale injectée (kWh, croissante), p. ex. le compteur de reprise."
-        }
+        },
+        "description": "Nommez l'installation et choisissez le capteur qui compte l'énergie injectée dans le réseau."
       },
       "plant": {
         "title": "Données de l'installation",
@@ -21,10 +23,13 @@
           "smart_meter_since": "Compteur intelligent installé le"
         },
         "data_description": {
-          "capacity_kwp": "Déterminante pour la rémunération minimale (art. 15 LEne).",
+          "technology": "Détermine le prix de marché de référence et la rémunération minimale.",
+          "capacity_kwp": "Photovoltaïque: puissance de crête en courant continu des modules en kWc (face avant, selon la fiche technique), pas la puissance de l'onduleur. Hydraulique: puissance mécanique brute moyenne. Éolien et biomasse: puissance nominale de la génératrice. Déterminante pour la rémunération minimale (art. 13 OEne).",
           "self_consumption": "Seulement pertinent pour les installations photovoltaïques dès 30 kW.",
+          "commissioning_date": "Les installations mises en service avant 2027 peuvent utiliser la règle transitoire en 2027.",
           "smart_meter_since": "Laisser vide sans compteur intelligent. Termine la règle transitoire 2027 (art. 80c OEne) ce jour-là."
-        }
+        },
+        "description": "Ces valeurs déterminent la rémunération minimale et la règle légale applicable."
       },
       "billing": {
         "title": "Facturation",
@@ -34,9 +39,11 @@
           "vat_rate_percent": "Taux de TVA (seulement si assujetti)"
         },
         "data_description": {
+          "billing_mode": "Légale: calculée automatiquement selon la loi. Choisissez les autres options seulement si votre gestionnaire de réseau paie un autre prix.",
           "surcharge_rp": "Montant supplémentaire par kWh, hors TVA.",
           "vat_rate_percent": "Laisser vide si vous n'êtes pas assujetti à la TVA."
-        }
+        },
+        "description": "Comment votre gestionnaire de réseau rémunère-t-il l'énergie injectée?"
       },
       "legal": {
         "title": "Rémunération légale",
@@ -51,6 +58,11 @@
         },
         "data_description": {
           "forced_rule": "Automatique choisit pour chaque jour la règle prescrite par la loi.",
+          "provisional_price": "Appliqué au trimestre en cours jusqu'à la publication du prix de référence par l'OFEN; ensuite le trimestre est corrigé automatiquement.",
+          "provisional_fixed_chf_kwh": "Utilisé seulement avec «Valeur fixe».",
+          "provisional_difference": "Dès 2027, le minimum est atteint par un montant différentiel trimestriel; ce choix s'applique jusqu'à ce qu'il soit connu.",
+          "negative_spot": "Dès 2027: les heures à prix de marché négatif réduisent la rémunération selon la loi.",
+          "minimum_override_rp": "Laisser vide. Seulement si votre gestionnaire de réseau applique un autre minimum.",
           "entsoe_token": "Source principale des prix spot. Sans jeton, Energy-Charts est utilisé."
         },
         "description": "Rémunération selon l'art. 15 LEne et les art. 12/12a/80c OEne."
@@ -59,7 +71,11 @@
         "title": "Prix fixe",
         "data": {
           "fixed_price_chf_kwh": "Prix"
-        }
+        },
+        "data_description": {
+          "fixed_price_chf_kwh": "Prix par kWh hors TVA selon l'accord avec votre gestionnaire de réseau."
+        },
+        "description": "Un prix fixe par kWh, p. ex. selon un contrat avec votre gestionnaire de réseau."
       },
       "price_entity": {
         "title": "Capteur de prix",
@@ -68,7 +84,22 @@
         },
         "data_description": {
           "price_entity": "Sa moyenne horaire est utilisée comme prix."
-        }
+        },
+        "description": "Utiliser le prix d'un autre capteur en CHF/kWh, p. ex. un tarif dynamique."
+      },
+      "settings": {
+        "title": "Mode démo et date de début",
+        "data": {
+          "demo_mode": "Mode démo (calculer seulement, ne rien écrire)",
+          "start_date": "Date de début",
+          "previous_statistic": "Statistique de rémunération actuelle du tableau de bord énergie"
+        },
+        "data_description": {
+          "demo_mode": "Recommandé pour tester. L'intégration calcule et affiche ses valeurs seulement comme capteurs; elle ne crée ni ne modifie aucune statistique. Désactivez-le pour utiliser le résultat dans le tableau de bord énergie.",
+          "start_date": "Dès ce jour, l'intégration calcule la rémunération. Avant ce jour, sa statistique reprend la statistique de rémunération actuelle (ci-dessous), le tableau de bord énergie affiche donc les mêmes valeurs qu'aujourd'hui. Indiquez le jour dès lequel votre gestionnaire de réseau rémunère selon les nouvelles règles; il peut être dans le futur.",
+          "previous_statistic": "La rémunération que le tableau de bord énergie affiche aujourd'hui pour ce capteur (pré-rempli si trouvé). Ses valeurs sont reprises pour les jours avant la date de début. Laisser vide si le tableau de bord n'a pas encore de rémunération; les jours avant la date de début valent alors 0. Si elle s'arrête avant la date de début (tableau de bord déjà changé), l'intégration calcule dès là."
+        },
+        "description": "L'intégration ne modifie jamais la configuration de votre tableau de bord énergie. Sa propre statistique n'y apparaît que lorsque vous l'y sélectionnez vous-même."
       },
       "reconfigure": {
         "title": "Reconfigurer",
@@ -79,7 +110,8 @@
         "data_description": {
           "energy_entity": "Énergie totale injectée (kWh, croissante), p. ex. le compteur de reprise.",
           "entsoe_token": "Source principale des prix spot. Sans jeton, Energy-Charts est utilisé."
-        }
+        },
+        "description": "Changer le capteur d'énergie ou le jeton ENTSO-E. Les données de l'installation se changent dans les options."
       },
       "reauth_confirm": {
         "title": "Jeton ENTSO-E refusé",
@@ -106,7 +138,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "change": {
         "title": "Modifier l'installation ou la facturation",
         "data": {
           "valid_from": "Valable dès",
@@ -118,10 +150,27 @@
         },
         "data_description": {
           "valid_from": "Jour dès lequel les nouvelles valeurs s'appliquent. Un jour passé recalcule la statistique dès ce jour.",
-          "capacity_kwp": "Déterminante pour la rémunération minimale (art. 15 LEne).",
+          "technology": "Détermine le prix de marché de référence et la rémunération minimale.",
+          "capacity_kwp": "Photovoltaïque: puissance de crête en courant continu des modules en kWc (face avant, selon la fiche technique), pas la puissance de l'onduleur. Hydraulique: puissance mécanique brute moyenne. Éolien et biomasse: puissance nominale de la génératrice. Déterminante pour la rémunération minimale (art. 13 OEne).",
           "self_consumption": "Seulement pertinent pour les installations photovoltaïques dès 30 kW.",
+          "commissioning_date": "Les installations mises en service avant 2027 peuvent utiliser la règle transitoire en 2027.",
           "smart_meter_since": "Laisser vide sans compteur intelligent. Termine la règle transitoire 2027 (art. 80c OEne) ce jour-là."
-        }
+        },
+        "description": "Les modifications s'appliquent dès le jour indiqué. Les jours antérieurs gardent les anciennes valeurs."
+      },
+      "settings": {
+        "title": "Mode démo et date de début",
+        "data": {
+          "demo_mode": "Mode démo (calculer seulement, ne rien écrire)",
+          "start_date": "Date de début",
+          "previous_statistic": "Statistique de rémunération actuelle du tableau de bord énergie"
+        },
+        "data_description": {
+          "demo_mode": "Recommandé pour tester. L'intégration calcule et affiche ses valeurs seulement comme capteurs; elle ne crée ni ne modifie aucune statistique. Désactivez-le pour utiliser le résultat dans le tableau de bord énergie.",
+          "start_date": "Dès ce jour, l'intégration calcule la rémunération. Avant ce jour, sa statistique reprend la statistique de rémunération actuelle (ci-dessous), le tableau de bord énergie affiche donc les mêmes valeurs qu'aujourd'hui. Indiquez le jour dès lequel votre gestionnaire de réseau rémunère selon les nouvelles règles; il peut être dans le futur.",
+          "previous_statistic": "La rémunération que le tableau de bord énergie affiche aujourd'hui pour ce capteur (pré-rempli si trouvé). Ses valeurs sont reprises pour les jours avant la date de début. Laisser vide si le tableau de bord n'a pas encore de rémunération; les jours avant la date de début valent alors 0. Si elle s'arrête avant la date de début (tableau de bord déjà changé), l'intégration calcule dès là."
+        },
+        "description": "L'intégration ne modifie jamais la configuration de votre tableau de bord énergie. Sa propre statistique n'y apparaît que lorsque vous l'y sélectionnez vous-même."
       },
       "billing": {
         "title": "Facturation",
@@ -131,9 +180,11 @@
           "vat_rate_percent": "Taux de TVA (seulement si assujetti)"
         },
         "data_description": {
+          "billing_mode": "Légale: calculée automatiquement selon la loi. Choisissez les autres options seulement si votre gestionnaire de réseau paie un autre prix.",
           "surcharge_rp": "Montant supplémentaire par kWh, hors TVA.",
           "vat_rate_percent": "Laisser vide si vous n'êtes pas assujetti à la TVA."
-        }
+        },
+        "description": "Comment votre gestionnaire de réseau rémunère-t-il l'énergie injectée?"
       },
       "legal": {
         "title": "Rémunération légale",
@@ -146,7 +197,12 @@
           "minimum_override_rp": "Remplacer la rémunération minimale"
         },
         "data_description": {
-          "forced_rule": "Automatique choisit pour chaque jour la règle prescrite par la loi."
+          "forced_rule": "Automatique choisit pour chaque jour la règle prescrite par la loi.",
+          "provisional_price": "Appliqué au trimestre en cours jusqu'à la publication du prix de référence par l'OFEN; ensuite le trimestre est corrigé automatiquement.",
+          "provisional_fixed_chf_kwh": "Utilisé seulement avec «Valeur fixe».",
+          "provisional_difference": "Dès 2027, le minimum est atteint par un montant différentiel trimestriel; ce choix s'applique jusqu'à ce qu'il soit connu.",
+          "negative_spot": "Dès 2027: les heures à prix de marché négatif réduisent la rémunération selon la loi.",
+          "minimum_override_rp": "Laisser vide. Seulement si votre gestionnaire de réseau applique un autre minimum."
         },
         "description": "Rémunération selon l'art. 15 LEne et les art. 12/12a/80c OEne."
       },
@@ -154,7 +210,11 @@
         "title": "Prix fixe",
         "data": {
           "fixed_price_chf_kwh": "Prix"
-        }
+        },
+        "data_description": {
+          "fixed_price_chf_kwh": "Prix par kWh hors TVA selon l'accord avec votre gestionnaire de réseau."
+        },
+        "description": "Un prix fixe par kWh, p. ex. selon un contrat avec votre gestionnaire de réseau."
       },
       "price_entity": {
         "title": "Capteur de prix",
@@ -163,6 +223,14 @@
         },
         "data_description": {
           "price_entity": "Sa moyenne horaire est utilisée comme prix."
+        },
+        "description": "Utiliser le prix d'un autre capteur en CHF/kWh, p. ex. un tarif dynamique."
+      },
+      "init": {
+        "title": "Options",
+        "menu_options": {
+          "change": "Installation ou facturation modifiée (dès une date)",
+          "settings": "Mode démo, date de début, statistique actuelle"
         }
       }
     },

@@ -8,8 +8,10 @@
           "energy_entity": "Energy fed into the grid"
         },
         "data_description": {
+          "name": "Shown as device name, e.g. the name of the plant.",
           "energy_entity": "Total energy fed into the grid (kWh, total increasing), e.g. the return meter of the grid connection."
-        }
+        },
+        "description": "Name the plant and choose the sensor that counts the energy fed into the grid."
       },
       "plant": {
         "title": "Plant data",
@@ -21,10 +23,13 @@
           "smart_meter_since": "Smart meter installed on"
         },
         "data_description": {
-          "capacity_kwp": "Decisive for the minimum compensation (Art. 15 EnG).",
+          "technology": "Determines the reference market price and the minimum compensation.",
+          "capacity_kwp": "Photovoltaics: DC peak power of the modules in kWp (front side, as on the module data sheet), not the inverter power. Hydropower: mean mechanical gross power. Wind and biomass: generator rating. Decisive for the minimum compensation (Art. 13 EnV).",
           "self_consumption": "Only relevant for photovoltaic plants from 30 kW.",
+          "commissioning_date": "Plants commissioned before 2027 may use the 2027 transition rule.",
           "smart_meter_since": "Leave empty without smart meter. Ends the 2027 transition rule (Art. 80c EnV) on this day."
-        }
+        },
+        "description": "These values determine the minimum compensation and which legal rule applies."
       },
       "billing": {
         "title": "Billing",
@@ -34,9 +39,11 @@
           "vat_rate_percent": "VAT rate (only if VAT-registered)"
         },
         "data_description": {
+          "billing_mode": "Legal: calculated automatically according to the law. Use the other options only if your utility pays a different price.",
           "surcharge_rp": "Additional amount paid by the utility per kWh, excl. VAT.",
           "vat_rate_percent": "Leave empty if you are not registered for VAT."
-        }
+        },
+        "description": "How does your grid operator pay for the energy fed in?"
       },
       "legal": {
         "title": "Legal compensation",
@@ -51,6 +58,11 @@
         },
         "data_description": {
           "forced_rule": "Automatic selects the rule required by law for each day.",
+          "provisional_price": "Used for the current quarter until the BFE publishes the reference price; then the quarter is corrected automatically.",
+          "provisional_fixed_chf_kwh": "Only used with «Fixed value».",
+          "provisional_difference": "From 2027 the minimum is reached through a quarterly difference amount; this choice applies until it is known.",
+          "negative_spot": "From 2027: hours with negative market prices reduce the compensation by law.",
+          "minimum_override_rp": "Leave empty. Only if your utility applies a different minimum.",
           "entsoe_token": "Primary spot price source. Without token, Energy-Charts is used."
         },
         "description": "Compensation according to Art. 15 EnG and Art. 12/12a/80c EnV."
@@ -59,7 +71,11 @@
         "title": "Fixed price",
         "data": {
           "fixed_price_chf_kwh": "Price"
-        }
+        },
+        "data_description": {
+          "fixed_price_chf_kwh": "Price per kWh excl. VAT as agreed with your utility."
+        },
+        "description": "A fixed price per kWh, e.g. from a contract with your utility."
       },
       "price_entity": {
         "title": "Price sensor",
@@ -68,7 +84,22 @@
         },
         "data_description": {
           "price_entity": "Its hourly mean is used as price."
-        }
+        },
+        "description": "Use the price of another sensor in CHF/kWh, e.g. a dynamic tariff."
+      },
+      "settings": {
+        "title": "Demo mode and start date",
+        "data": {
+          "demo_mode": "Demo mode (calculate only, write nothing)",
+          "start_date": "Start date",
+          "previous_statistic": "Current compensation statistic of the Energy dashboard"
+        },
+        "data_description": {
+          "demo_mode": "Recommended for testing. The integration calculates and shows its values as sensors only; it creates or changes no statistic. Turn it off when you want to use the result in the Energy dashboard.",
+          "start_date": "From this day on the integration calculates the compensation. Before this day its statistic copies the current compensation statistic (below), so the Energy dashboard shows the same values as today. Set the day from which your utility pays according to the new rules; it may lie in the future.",
+          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0. If it ends before the start date (dashboard already switched), the integration calculates from there."
+        },
+        "description": "The integration never changes your Energy dashboard configuration. Its own statistic only appears in the dashboard after you select it there yourself."
       },
       "reconfigure": {
         "title": "Reconfigure",
@@ -79,7 +110,8 @@
         "data_description": {
           "energy_entity": "Total energy fed into the grid (kWh, total increasing), e.g. the return meter of the grid connection.",
           "entsoe_token": "Primary spot price source. Without token, Energy-Charts is used."
-        }
+        },
+        "description": "Change the energy sensor or the ENTSO-E token. Plant data is changed in the options."
       },
       "reauth_confirm": {
         "title": "ENTSO-E token rejected",
@@ -106,7 +138,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "change": {
         "title": "Change plant or billing",
         "data": {
           "valid_from": "Valid from",
@@ -118,10 +150,27 @@
         },
         "data_description": {
           "valid_from": "Day from which the new values apply. A past day recalculates the statistic from that day.",
-          "capacity_kwp": "Decisive for the minimum compensation (Art. 15 EnG).",
+          "technology": "Determines the reference market price and the minimum compensation.",
+          "capacity_kwp": "Photovoltaics: DC peak power of the modules in kWp (front side, as on the module data sheet), not the inverter power. Hydropower: mean mechanical gross power. Wind and biomass: generator rating. Decisive for the minimum compensation (Art. 13 EnV).",
           "self_consumption": "Only relevant for photovoltaic plants from 30 kW.",
+          "commissioning_date": "Plants commissioned before 2027 may use the 2027 transition rule.",
           "smart_meter_since": "Leave empty without smart meter. Ends the 2027 transition rule (Art. 80c EnV) on this day."
-        }
+        },
+        "description": "Changes apply from the given day. Earlier days keep the previous values."
+      },
+      "settings": {
+        "title": "Demo mode and start date",
+        "data": {
+          "demo_mode": "Demo mode (calculate only, write nothing)",
+          "start_date": "Start date",
+          "previous_statistic": "Current compensation statistic of the Energy dashboard"
+        },
+        "data_description": {
+          "demo_mode": "Recommended for testing. The integration calculates and shows its values as sensors only; it creates or changes no statistic. Turn it off when you want to use the result in the Energy dashboard.",
+          "start_date": "From this day on the integration calculates the compensation. Before this day its statistic copies the current compensation statistic (below), so the Energy dashboard shows the same values as today. Set the day from which your utility pays according to the new rules; it may lie in the future.",
+          "previous_statistic": "The compensation the Energy dashboard shows today for this sensor (pre-filled if found). Its values are copied for the days before the start date. Leave empty if the dashboard has no compensation yet; the days before the start date are then 0. If it ends before the start date (dashboard already switched), the integration calculates from there."
+        },
+        "description": "The integration never changes your Energy dashboard configuration. Its own statistic only appears in the dashboard after you select it there yourself."
       },
       "billing": {
         "title": "Billing",
@@ -131,9 +180,11 @@
           "vat_rate_percent": "VAT rate (only if VAT-registered)"
         },
         "data_description": {
+          "billing_mode": "Legal: calculated automatically according to the law. Use the other options only if your utility pays a different price.",
           "surcharge_rp": "Additional amount paid by the utility per kWh, excl. VAT.",
           "vat_rate_percent": "Leave empty if you are not registered for VAT."
-        }
+        },
+        "description": "How does your grid operator pay for the energy fed in?"
       },
       "legal": {
         "title": "Legal compensation",
@@ -146,7 +197,12 @@
           "minimum_override_rp": "Override minimum compensation"
         },
         "data_description": {
-          "forced_rule": "Automatic selects the rule required by law for each day."
+          "forced_rule": "Automatic selects the rule required by law for each day.",
+          "provisional_price": "Used for the current quarter until the BFE publishes the reference price; then the quarter is corrected automatically.",
+          "provisional_fixed_chf_kwh": "Only used with «Fixed value».",
+          "provisional_difference": "From 2027 the minimum is reached through a quarterly difference amount; this choice applies until it is known.",
+          "negative_spot": "From 2027: hours with negative market prices reduce the compensation by law.",
+          "minimum_override_rp": "Leave empty. Only if your utility applies a different minimum."
         },
         "description": "Compensation according to Art. 15 EnG and Art. 12/12a/80c EnV."
       },
@@ -154,7 +210,11 @@
         "title": "Fixed price",
         "data": {
           "fixed_price_chf_kwh": "Price"
-        }
+        },
+        "data_description": {
+          "fixed_price_chf_kwh": "Price per kWh excl. VAT as agreed with your utility."
+        },
+        "description": "A fixed price per kWh, e.g. from a contract with your utility."
       },
       "price_entity": {
         "title": "Price sensor",
@@ -163,6 +223,14 @@
         },
         "data_description": {
           "price_entity": "Its hourly mean is used as price."
+        },
+        "description": "Use the price of another sensor in CHF/kWh, e.g. a dynamic tariff."
+      },
+      "init": {
+        "title": "Options",
+        "menu_options": {
+          "change": "Plant or billing changed (from a date)",
+          "settings": "Demo mode, start date, previous statistic"
         }
       }
     },

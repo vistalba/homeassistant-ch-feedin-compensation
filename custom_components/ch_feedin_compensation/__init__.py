@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
+from homeassistant.components.energy.data import (
+    async_get_manager as async_get_energy_manager,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -14,7 +19,7 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, UPDATE_MINUTE
+from .const import DOMAIN, LOGGER, UPDATE_MINUTE
 from .coordinator import FeedinCoordinator
 from .services import async_setup_services
 from .store import CacheStore
@@ -71,9 +76,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: FeedinConfigEntry) -> b
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Remove stored data and the statistic of a deleted entry."""
     await CacheStore(hass, entry.entry_id).async_remove()
-    get_instance(hass).async_clear_statistics(
-        [f"{DOMAIN}:compensation_{entry.entry_id.lower()}"]
-    )
+    statistic_id = f"{DOMAIN}:compensation_{entry.entry_id.lower()}"
+    prefs: Mapping[str, Any] = (await async_get_energy_manager(hass)).data or {}
+    if any(
+        source.get("stat_compensation") == statistic_id
+        for source in prefs.get("energy_sources", [])
+    ):
+        # Still shown in the Energy dashboard: keep its history.
+        LOGGER.info("Keeping %s, it is used by the Energy dashboard", statistic_id)
+    else:
+        get_instance(hass).async_clear_statistics([statistic_id])
     for issue_id in list(ir.async_get(hass).issues):
         if issue_id[0] == DOMAIN and issue_id[1].endswith(entry.entry_id):
             ir.async_delete_issue(hass, DOMAIN, issue_id[1])
