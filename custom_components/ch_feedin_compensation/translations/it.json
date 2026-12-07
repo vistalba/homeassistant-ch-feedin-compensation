@@ -1,0 +1,349 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Impianto",
+        "data": {
+          "name": "Nome",
+          "energy_entity": "Energia immessa in rete"
+        },
+        "data_description": {
+          "energy_entity": "Energia totale immessa (kWh, crescente), p. es. il contatore di ritiro."
+        }
+      },
+      "plant": {
+        "title": "Dati dell'impianto",
+        "data": {
+          "technology": "Tecnologia",
+          "capacity_kwp": "Potenza installata",
+          "self_consumption": "Con autoconsumo",
+          "commissioning_date": "Data di messa in esercizio",
+          "smart_meter_since": "Contatore intelligente installato il"
+        },
+        "data_description": {
+          "capacity_kwp": "Determinante per la rimunerazione minima (art. 15 LEne).",
+          "self_consumption": "Rilevante solo per impianti fotovoltaici da 30 kW.",
+          "smart_meter_since": "Lasciare vuoto senza contatore intelligente. Termina la regola transitoria 2027 (art. 80c OEn) in quel giorno."
+        }
+      },
+      "billing": {
+        "title": "Fatturazione",
+        "data": {
+          "billing_mode": "Fatturazione",
+          "surcharge_rp": "Supplemento (p. es. garanzie di origine)",
+          "vat_rate_percent": "Aliquota IVA (solo se assoggettato)"
+        },
+        "data_description": {
+          "surcharge_rp": "Importo supplementare per kWh, IVA esclusa.",
+          "vat_rate_percent": "Lasciare vuoto se non si è assoggettati all'IVA."
+        }
+      },
+      "legal": {
+        "title": "Rimunerazione legale",
+        "data": {
+          "forced_rule": "Regola di calcolo",
+          "provisional_price": "Prezzo fino alla pubblicazione del prezzo di riferimento",
+          "provisional_fixed_chf_kwh": "Prezzo provvisorio fisso",
+          "provisional_difference": "Importo differenziale fino alla pubblicazione (dal 2027)",
+          "negative_spot": "Prezzi spot negativi",
+          "minimum_override_rp": "Sostituire la rimunerazione minima",
+          "entsoe_token": "Token API ENTSO-E (facoltativo)"
+        },
+        "data_description": {
+          "forced_rule": "Automatico sceglie per ogni giorno la regola prevista dalla legge.",
+          "entsoe_token": "Fonte primaria dei prezzi spot. Senza token si usa Energy-Charts."
+        },
+        "description": "Rimunerazione secondo l'art. 15 LEne e gli art. 12/12a/80c OEn."
+      },
+      "fixed": {
+        "title": "Prezzo fisso",
+        "data": {
+          "fixed_price_chf_kwh": "Prezzo"
+        }
+      },
+      "price_entity": {
+        "title": "Sensore di prezzo",
+        "data": {
+          "price_entity": "Sensore di prezzo (CHF/kWh)"
+        },
+        "data_description": {
+          "price_entity": "La sua media oraria è usata come prezzo."
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigurare",
+        "data": {
+          "energy_entity": "Energia immessa in rete",
+          "entsoe_token": "Token API ENTSO-E (facoltativo)"
+        },
+        "data_description": {
+          "energy_entity": "Energia totale immessa (kWh, crescente), p. es. il contatore di ritiro.",
+          "entsoe_token": "Fonte primaria dei prezzi spot. Senza token si usa Energy-Charts."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Token ENTSO-E rifiutato",
+        "data": {
+          "entsoe_token": "Token API ENTSO-E (facoltativo)"
+        },
+        "data_description": {
+          "entsoe_token": "Fonte primaria dei prezzi spot. Senza token si usa Energy-Charts."
+        },
+        "description": "ENTSO-E ha rifiutato il token API. Inserire un nuovo token."
+      }
+    },
+    "error": {
+      "invalid_auth": "Il token ENTSO-E non è valido.",
+      "cannot_connect": "ENTSO-E non è raggiungibile.",
+      "date_in_future": "La data è nel futuro.",
+      "smart_meter_before_commissioning": "Il contatore intelligente non può essere installato prima della messa in esercizio."
+    },
+    "abort": {
+      "already_configured": "Questo sensore di energia è già configurato.",
+      "reconfigure_successful": "Riconfigurazione riuscita.",
+      "reauth_successful": "Token aggiornato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Modificare impianto o fatturazione",
+        "data": {
+          "valid_from": "Valido dal",
+          "technology": "Tecnologia",
+          "capacity_kwp": "Potenza installata",
+          "self_consumption": "Con autoconsumo",
+          "commissioning_date": "Data di messa in esercizio",
+          "smart_meter_since": "Contatore intelligente installato il"
+        },
+        "data_description": {
+          "valid_from": "Giorno da cui valgono i nuovi valori. Un giorno passato ricalcola la statistica da quel giorno.",
+          "capacity_kwp": "Determinante per la rimunerazione minima (art. 15 LEne).",
+          "self_consumption": "Rilevante solo per impianti fotovoltaici da 30 kW.",
+          "smart_meter_since": "Lasciare vuoto senza contatore intelligente. Termina la regola transitoria 2027 (art. 80c OEn) in quel giorno."
+        }
+      },
+      "billing": {
+        "title": "Fatturazione",
+        "data": {
+          "billing_mode": "Fatturazione",
+          "surcharge_rp": "Supplemento (p. es. garanzie di origine)",
+          "vat_rate_percent": "Aliquota IVA (solo se assoggettato)"
+        },
+        "data_description": {
+          "surcharge_rp": "Importo supplementare per kWh, IVA esclusa.",
+          "vat_rate_percent": "Lasciare vuoto se non si è assoggettati all'IVA."
+        }
+      },
+      "legal": {
+        "title": "Rimunerazione legale",
+        "data": {
+          "forced_rule": "Regola di calcolo",
+          "provisional_price": "Prezzo fino alla pubblicazione del prezzo di riferimento",
+          "provisional_fixed_chf_kwh": "Prezzo provvisorio fisso",
+          "provisional_difference": "Importo differenziale fino alla pubblicazione (dal 2027)",
+          "negative_spot": "Prezzi spot negativi",
+          "minimum_override_rp": "Sostituire la rimunerazione minima"
+        },
+        "data_description": {
+          "forced_rule": "Automatico sceglie per ogni giorno la regola prevista dalla legge."
+        },
+        "description": "Rimunerazione secondo l'art. 15 LEne e gli art. 12/12a/80c OEn."
+      },
+      "fixed": {
+        "title": "Prezzo fisso",
+        "data": {
+          "fixed_price_chf_kwh": "Prezzo"
+        }
+      },
+      "price_entity": {
+        "title": "Sensore di prezzo",
+        "data": {
+          "price_entity": "Sensore di prezzo (CHF/kWh)"
+        },
+        "data_description": {
+          "price_entity": "La sua media oraria è usata come prezzo."
+        }
+      }
+    },
+    "error": {
+      "date_in_future": "La data è nel futuro.",
+      "smart_meter_before_commissioning": "Il contatore intelligente non può essere installato prima della messa in esercizio."
+    }
+  },
+  "selector": {
+    "technology": {
+      "options": {
+        "photovoltaic": "Fotovoltaico",
+        "hydro": "Idroelettrico",
+        "wind": "Eolico",
+        "biomass": "Biomassa"
+      }
+    },
+    "billing_mode": {
+      "options": {
+        "legal": "Legale (automatica)",
+        "custom_fixed": "Prezzo fisso",
+        "custom_entity": "Prezzo da sensore"
+      }
+    },
+    "forced_rule": {
+      "options": {
+        "auto": "Automatica (secondo la legge)",
+        "rmp": "Sempre prezzo di riferimento trimestrale",
+        "spot": "Sempre prezzo spot"
+      }
+    },
+    "provisional_price": {
+      "options": {
+        "minimum": "Rimunerazione minima",
+        "last_rmp": "Ultimo prezzo di riferimento pubblicato",
+        "fixed": "Valore fisso"
+      }
+    },
+    "provisional_difference": {
+      "options": {
+        "estimate": "Stimare dai prezzi spot",
+        "zero": "Zero"
+      }
+    },
+    "negative_spot": {
+      "options": {
+        "pass_through": "Applicare (secondo la legge)",
+        "floor_zero": "Limitare a 0"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Prezzo di immissione"
+      },
+      "compensation_total": {
+        "name": "Rimunerazione totale"
+      },
+      "minimum_price": {
+        "name": "Rimunerazione minima"
+      },
+      "reference_price": {
+        "name": "Prezzo di mercato di riferimento"
+      },
+      "last_write": {
+        "name": "Ultimo aggiornamento della statistica"
+      },
+      "spot_price": {
+        "name": "Prezzo spot"
+      }
+    }
+  },
+  "exceptions": {
+    "energy_statistic_missing": {
+      "message": "Nessuna statistica a lungo termine trovata per {entity}."
+    },
+    "empty_range": {
+      "message": "Il periodo scelto non contiene ore con dati energetici."
+    },
+    "write_not_verified": {
+      "message": "La scrittura della statistica {statistic_id} non ha potuto essere verificata; sarà ripetuta."
+    },
+    "entry_not_found": {
+      "message": "Voce di configurazione {entry_id} non trovata."
+    },
+    "entry_not_loaded": {
+      "message": "{title} non è caricato."
+    },
+    "end_before_start": {
+      "message": "La fine è prima dell'inizio."
+    },
+    "invalid_quarter": {
+      "message": "Trimestre {quarter} non valido, atteso p. es. 2026-Q4."
+    },
+    "invalid_price": {
+      "message": "Prezzo non valido."
+    }
+  },
+  "issues": {
+    "no_smart_meter_after_transition": {
+      "title": "{title}: nessun contatore intelligente",
+      "description": "La regola transitoria 2027 (art. 80c OEn) è scaduta. Senza contatore intelligente la legge non è univoca; si applica la regola del prezzo spot. Chiedete al vostro gestore di rete e inserite la data di installazione del contatore nelle opzioni."
+    },
+    "new_plant_without_smart_meter": {
+      "title": "{title}: nuovo impianto senza contatore intelligente",
+      "description": "Gli impianti messi in esercizio dal 2027 necessitano di un contatore intelligente. Si applica la regola del prezzo spot."
+    },
+    "large_plant_no_minimum": {
+      "title": "{title}: nessuna rimunerazione minima",
+      "description": "Gli impianti da 150 kW non hanno una rimunerazione minima legale. Concordate il prezzo con il gestore di rete e configuratelo se necessario come prezzo fisso o sensore di prezzo."
+    },
+    "energy_statistic_missing": {
+      "title": "{title}: nessuna statistica energetica",
+      "description": "{entity} non ha statistiche a lungo termine. Verificate che abbia la classe di stato total_increasing e l'unità kWh, oppure riconfigurate l'integrazione."
+    },
+    "recalculate": {
+      "title": "{title}: ricalcolo dal {valid_from}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ricalcolare la rimunerazione",
+            "description": "La configurazione di {title} è stata modificata con effetto dal {valid_from}. Il ricalcolo cambia il totale da {old_total} CHF a {new_total} CHF ({difference} CHF). Inviare per riscrivere la statistica."
+          }
+        },
+        "abort": {
+          "entry_not_loaded": "L'impianto non è caricato."
+        }
+      }
+    }
+  },
+  "services": {
+    "backfill": {
+      "name": "Ricalcolare",
+      "description": "Ricalcola la statistica della rimunerazione per un periodo e la riscrive. Restituisce i totali vecchi e nuovi.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Impianto",
+          "description": "L'impianto da ricalcolare."
+        },
+        "start": {
+          "name": "Inizio",
+          "description": "Primo giorno (Europe/Zurich)."
+        },
+        "end": {
+          "name": "Fine",
+          "description": "Giorno dopo l'ultimo; vuoto = fino ad ora."
+        },
+        "dry_run": {
+          "name": "Prova",
+          "description": "Solo calcolare, senza scrivere."
+        }
+      }
+    },
+    "refresh_reference_prices": {
+      "name": "Aggiornare i prezzi di riferimento",
+      "description": "Scarica subito i prezzi di mercato di riferimento dell'UFE e ricalcola i trimestri modificati.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Impianto",
+          "description": "L'impianto."
+        }
+      }
+    },
+    "set_reference_price": {
+      "name": "Impostare il prezzo di riferimento",
+      "description": "Inserisce manualmente un prezzo di mercato di riferimento; è usato solo finché l'UFE non ne ha pubblicato uno. Senza prezzo viene rimosso.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Impianto",
+          "description": "L'impianto."
+        },
+        "quarter": {
+          "name": "Trimestre",
+          "description": "Trimestre, p. es. 2026-Q4."
+        },
+        "price_chf_mwh": {
+          "name": "Prezzo",
+          "description": "Prezzo di mercato di riferimento in CHF/MWh IVA esclusa."
+        }
+      }
+    }
+  }
+}

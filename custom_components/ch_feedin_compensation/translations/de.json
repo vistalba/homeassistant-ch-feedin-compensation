@@ -1,0 +1,349 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anlage",
+        "data": {
+          "name": "Name",
+          "energy_entity": "Ins Netz eingespeiste Energie"
+        },
+        "data_description": {
+          "energy_entity": "Total ins Netz eingespeiste Energie (kWh, stetig steigend), z. B. der Rücklieferzähler."
+        }
+      },
+      "plant": {
+        "title": "Anlagedaten",
+        "data": {
+          "technology": "Technologie",
+          "capacity_kwp": "Installierte Leistung",
+          "self_consumption": "Mit Eigenverbrauch",
+          "commissioning_date": "Inbetriebnahme",
+          "smart_meter_since": "Smart Meter installiert am"
+        },
+        "data_description": {
+          "capacity_kwp": "Massgebend für die Minimalvergütung (Art. 15 EnG).",
+          "self_consumption": "Nur relevant für Photovoltaikanlagen ab 30 kW.",
+          "smart_meter_since": "Leer lassen ohne Smart Meter. Beendet die Übergangsregel 2027 (Art. 80c EnV) an diesem Tag."
+        }
+      },
+      "billing": {
+        "title": "Abrechnung",
+        "data": {
+          "billing_mode": "Abrechnung",
+          "surcharge_rp": "Zuschlag (z. B. Herkunftsnachweise)",
+          "vat_rate_percent": "MWST-Satz (nur wenn MWST-pflichtig)"
+        },
+        "data_description": {
+          "surcharge_rp": "Zusätzlicher Betrag des Netzbetreibers pro kWh, exkl. MWST.",
+          "vat_rate_percent": "Leer lassen, wenn Sie nicht MWST-pflichtig sind."
+        }
+      },
+      "legal": {
+        "title": "Gesetzliche Vergütung",
+        "data": {
+          "forced_rule": "Berechnungsregel",
+          "provisional_price": "Preis bis zur Publikation des Referenzpreises",
+          "provisional_fixed_chf_kwh": "Fixer provisorischer Preis",
+          "provisional_difference": "Differenzbetrag bis zur Publikation (ab 2027)",
+          "negative_spot": "Negative Spotpreise",
+          "minimum_override_rp": "Minimalvergütung übersteuern",
+          "entsoe_token": "ENTSO-E API-Token (optional)"
+        },
+        "data_description": {
+          "forced_rule": "Automatisch wählt für jeden Tag die gesetzlich vorgeschriebene Regel.",
+          "entsoe_token": "Primäre Spotpreis-Quelle. Ohne Token wird Energy-Charts verwendet."
+        },
+        "description": "Vergütung nach Art. 15 EnG und Art. 12/12a/80c EnV."
+      },
+      "fixed": {
+        "title": "Fixpreis",
+        "data": {
+          "fixed_price_chf_kwh": "Preis"
+        }
+      },
+      "price_entity": {
+        "title": "Preis-Sensor",
+        "data": {
+          "price_entity": "Preis-Sensor (CHF/kWh)"
+        },
+        "data_description": {
+          "price_entity": "Dessen Stundenmittel wird als Preis verwendet."
+        }
+      },
+      "reconfigure": {
+        "title": "Neu konfigurieren",
+        "data": {
+          "energy_entity": "Ins Netz eingespeiste Energie",
+          "entsoe_token": "ENTSO-E API-Token (optional)"
+        },
+        "data_description": {
+          "energy_entity": "Total ins Netz eingespeiste Energie (kWh, stetig steigend), z. B. der Rücklieferzähler.",
+          "entsoe_token": "Primäre Spotpreis-Quelle. Ohne Token wird Energy-Charts verwendet."
+        }
+      },
+      "reauth_confirm": {
+        "title": "ENTSO-E-Token abgelehnt",
+        "data": {
+          "entsoe_token": "ENTSO-E API-Token (optional)"
+        },
+        "data_description": {
+          "entsoe_token": "Primäre Spotpreis-Quelle. Ohne Token wird Energy-Charts verwendet."
+        },
+        "description": "ENTSO-E hat den API-Token abgelehnt. Bitte einen neuen Token eingeben."
+      }
+    },
+    "error": {
+      "invalid_auth": "Der ENTSO-E-Token ist ungültig.",
+      "cannot_connect": "ENTSO-E ist nicht erreichbar.",
+      "date_in_future": "Das Datum liegt in der Zukunft.",
+      "smart_meter_before_commissioning": "Der Smart Meter kann nicht vor der Inbetriebnahme installiert sein."
+    },
+    "abort": {
+      "already_configured": "Dieser Energie-Sensor ist bereits konfiguriert.",
+      "reconfigure_successful": "Neukonfiguration erfolgreich.",
+      "reauth_successful": "Token aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Anlage oder Abrechnung ändern",
+        "data": {
+          "valid_from": "Gültig ab",
+          "technology": "Technologie",
+          "capacity_kwp": "Installierte Leistung",
+          "self_consumption": "Mit Eigenverbrauch",
+          "commissioning_date": "Inbetriebnahme",
+          "smart_meter_since": "Smart Meter installiert am"
+        },
+        "data_description": {
+          "valid_from": "Tag, ab dem die neuen Werte gelten. Ein vergangener Tag berechnet die Statistik ab diesem Tag neu.",
+          "capacity_kwp": "Massgebend für die Minimalvergütung (Art. 15 EnG).",
+          "self_consumption": "Nur relevant für Photovoltaikanlagen ab 30 kW.",
+          "smart_meter_since": "Leer lassen ohne Smart Meter. Beendet die Übergangsregel 2027 (Art. 80c EnV) an diesem Tag."
+        }
+      },
+      "billing": {
+        "title": "Abrechnung",
+        "data": {
+          "billing_mode": "Abrechnung",
+          "surcharge_rp": "Zuschlag (z. B. Herkunftsnachweise)",
+          "vat_rate_percent": "MWST-Satz (nur wenn MWST-pflichtig)"
+        },
+        "data_description": {
+          "surcharge_rp": "Zusätzlicher Betrag des Netzbetreibers pro kWh, exkl. MWST.",
+          "vat_rate_percent": "Leer lassen, wenn Sie nicht MWST-pflichtig sind."
+        }
+      },
+      "legal": {
+        "title": "Gesetzliche Vergütung",
+        "data": {
+          "forced_rule": "Berechnungsregel",
+          "provisional_price": "Preis bis zur Publikation des Referenzpreises",
+          "provisional_fixed_chf_kwh": "Fixer provisorischer Preis",
+          "provisional_difference": "Differenzbetrag bis zur Publikation (ab 2027)",
+          "negative_spot": "Negative Spotpreise",
+          "minimum_override_rp": "Minimalvergütung übersteuern"
+        },
+        "data_description": {
+          "forced_rule": "Automatisch wählt für jeden Tag die gesetzlich vorgeschriebene Regel."
+        },
+        "description": "Vergütung nach Art. 15 EnG und Art. 12/12a/80c EnV."
+      },
+      "fixed": {
+        "title": "Fixpreis",
+        "data": {
+          "fixed_price_chf_kwh": "Preis"
+        }
+      },
+      "price_entity": {
+        "title": "Preis-Sensor",
+        "data": {
+          "price_entity": "Preis-Sensor (CHF/kWh)"
+        },
+        "data_description": {
+          "price_entity": "Dessen Stundenmittel wird als Preis verwendet."
+        }
+      }
+    },
+    "error": {
+      "date_in_future": "Das Datum liegt in der Zukunft.",
+      "smart_meter_before_commissioning": "Der Smart Meter kann nicht vor der Inbetriebnahme installiert sein."
+    }
+  },
+  "selector": {
+    "technology": {
+      "options": {
+        "photovoltaic": "Photovoltaik",
+        "hydro": "Wasserkraft",
+        "wind": "Wind",
+        "biomass": "Biomasse"
+      }
+    },
+    "billing_mode": {
+      "options": {
+        "legal": "Gesetzlich (automatisch)",
+        "custom_fixed": "Fixpreis",
+        "custom_entity": "Preis aus Sensor"
+      }
+    },
+    "forced_rule": {
+      "options": {
+        "auto": "Automatisch (gemäss Gesetz)",
+        "rmp": "Immer Quartals-Referenzpreis",
+        "spot": "Immer Spotpreis"
+      }
+    },
+    "provisional_price": {
+      "options": {
+        "minimum": "Minimalvergütung",
+        "last_rmp": "Letzter publizierter Referenzpreis",
+        "fixed": "Fixer Wert"
+      }
+    },
+    "provisional_difference": {
+      "options": {
+        "estimate": "Aus Spotpreisen schätzen",
+        "zero": "Null"
+      }
+    },
+    "negative_spot": {
+      "options": {
+        "pass_through": "Weitergeben (gemäss Gesetz)",
+        "floor_zero": "Auf 0 begrenzen"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Einspeisepreis"
+      },
+      "compensation_total": {
+        "name": "Vergütung total"
+      },
+      "minimum_price": {
+        "name": "Minimalvergütung"
+      },
+      "reference_price": {
+        "name": "Referenz-Marktpreis"
+      },
+      "last_write": {
+        "name": "Letzte Statistik-Aktualisierung"
+      },
+      "spot_price": {
+        "name": "Spotpreis"
+      }
+    }
+  },
+  "exceptions": {
+    "energy_statistic_missing": {
+      "message": "Keine Langzeitstatistik für {entity} gefunden."
+    },
+    "empty_range": {
+      "message": "Der gewählte Zeitraum enthält keine Stunden mit Energiedaten."
+    },
+    "write_not_verified": {
+      "message": "Das Schreiben der Statistik {statistic_id} konnte nicht verifiziert werden; es wird wiederholt."
+    },
+    "entry_not_found": {
+      "message": "Konfigurationseintrag {entry_id} nicht gefunden."
+    },
+    "entry_not_loaded": {
+      "message": "{title} ist nicht geladen."
+    },
+    "end_before_start": {
+      "message": "Das Ende liegt vor dem Start."
+    },
+    "invalid_quarter": {
+      "message": "Ungültiges Quartal {quarter}, erwartet z. B. 2026-Q4."
+    },
+    "invalid_price": {
+      "message": "Ungültiger Preis."
+    }
+  },
+  "issues": {
+    "no_smart_meter_after_transition": {
+      "title": "{title}: kein Smart Meter",
+      "description": "Die Übergangsregel 2027 (Art. 80c EnV) ist abgelaufen. Ohne Smart Meter ist das Gesetz nicht eindeutig; es wird die Spotpreis-Regel verwendet. Fragen Sie Ihren Netzbetreiber und erfassen Sie das Installationsdatum des Smart Meters in den Optionen."
+    },
+    "new_plant_without_smart_meter": {
+      "title": "{title}: neue Anlage ohne Smart Meter",
+      "description": "Anlagen mit Inbetriebnahme ab 2027 benötigen einen Smart Meter. Es wird die Spotpreis-Regel verwendet."
+    },
+    "large_plant_no_minimum": {
+      "title": "{title}: keine Minimalvergütung",
+      "description": "Anlagen ab 150 kW haben keine gesetzliche Minimalvergütung. Vereinbaren Sie den Preis mit Ihrem Netzbetreiber und erfassen Sie ihn bei Bedarf als Fixpreis oder Preis-Sensor."
+    },
+    "energy_statistic_missing": {
+      "title": "{title}: keine Energiestatistik",
+      "description": "{entity} hat keine Langzeitstatistik. Stellen Sie sicher, dass der Sensor die State-Class total_increasing und die Einheit kWh hat, oder konfigurieren Sie die Integration neu."
+    },
+    "recalculate": {
+      "title": "{title}: Neuberechnung ab {valid_from}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Vergütung neu berechnen",
+            "description": "Die Konfiguration von {title} wurde mit Wirkung ab {valid_from} geändert. Die Neuberechnung ändert das Total von {old_total} CHF auf {new_total} CHF ({difference} CHF). Mit Senden wird die Statistik neu geschrieben."
+          }
+        },
+        "abort": {
+          "entry_not_loaded": "Die Anlage ist nicht geladen."
+        }
+      }
+    }
+  },
+  "services": {
+    "backfill": {
+      "name": "Neu berechnen",
+      "description": "Berechnet die Vergütungsstatistik für einen Zeitraum neu und schreibt sie. Liefert alte und neue Summen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Anlage",
+          "description": "Die neu zu berechnende Anlage."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Erster Tag (Europe/Zurich)."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Tag nach dem letzten Tag; leer = bis jetzt."
+        },
+        "dry_run": {
+          "name": "Testlauf",
+          "description": "Nur berechnen, nicht schreiben."
+        }
+      }
+    },
+    "refresh_reference_prices": {
+      "name": "Referenzpreise aktualisieren",
+      "description": "Lädt die BFE-Referenz-Marktpreise sofort herunter und berechnet geänderte Quartale neu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Anlage",
+          "description": "Die Anlage."
+        }
+      }
+    },
+    "set_reference_price": {
+      "name": "Referenzpreis setzen",
+      "description": "Erfasst einen Referenz-Marktpreis manuell; er gilt nur, solange das BFE keinen publiziert hat. Ohne Preis wird er entfernt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Anlage",
+          "description": "Die Anlage."
+        },
+        "quarter": {
+          "name": "Quartal",
+          "description": "Quartal, z. B. 2026-Q4."
+        },
+        "price_chf_mwh": {
+          "name": "Preis",
+          "description": "Referenz-Marktpreis in CHF/MWh exkl. MWST."
+        }
+      }
+    }
+  }
+}

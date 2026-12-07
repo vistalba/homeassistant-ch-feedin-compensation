@@ -1,0 +1,349 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Plant",
+        "data": {
+          "name": "Name",
+          "energy_entity": "Energy fed into the grid"
+        },
+        "data_description": {
+          "energy_entity": "Total energy fed into the grid (kWh, total increasing), e.g. the return meter of the grid connection."
+        }
+      },
+      "plant": {
+        "title": "Plant data",
+        "data": {
+          "technology": "Technology",
+          "capacity_kwp": "Installed capacity",
+          "self_consumption": "With self-consumption",
+          "commissioning_date": "Commissioning date",
+          "smart_meter_since": "Smart meter installed on"
+        },
+        "data_description": {
+          "capacity_kwp": "Decisive for the minimum compensation (Art. 15 EnG).",
+          "self_consumption": "Only relevant for photovoltaic plants from 30 kW.",
+          "smart_meter_since": "Leave empty without smart meter. Ends the 2027 transition rule (Art. 80c EnV) on this day."
+        }
+      },
+      "billing": {
+        "title": "Billing",
+        "data": {
+          "billing_mode": "Billing",
+          "surcharge_rp": "Surcharge (e.g. guarantees of origin)",
+          "vat_rate_percent": "VAT rate (only if VAT-registered)"
+        },
+        "data_description": {
+          "surcharge_rp": "Additional amount paid by the utility per kWh, excl. VAT.",
+          "vat_rate_percent": "Leave empty if you are not registered for VAT."
+        }
+      },
+      "legal": {
+        "title": "Legal compensation",
+        "data": {
+          "forced_rule": "Calculation rule",
+          "provisional_price": "Price until the reference price is published",
+          "provisional_fixed_chf_kwh": "Fixed provisional price",
+          "provisional_difference": "Difference amount until publication (from 2027)",
+          "negative_spot": "Negative spot prices",
+          "minimum_override_rp": "Override minimum compensation",
+          "entsoe_token": "ENTSO-E API token (optional)"
+        },
+        "data_description": {
+          "forced_rule": "Automatic selects the rule required by law for each day.",
+          "entsoe_token": "Primary spot price source. Without token, Energy-Charts is used."
+        },
+        "description": "Compensation according to Art. 15 EnG and Art. 12/12a/80c EnV."
+      },
+      "fixed": {
+        "title": "Fixed price",
+        "data": {
+          "fixed_price_chf_kwh": "Price"
+        }
+      },
+      "price_entity": {
+        "title": "Price sensor",
+        "data": {
+          "price_entity": "Price sensor (CHF/kWh)"
+        },
+        "data_description": {
+          "price_entity": "Its hourly mean is used as price."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure",
+        "data": {
+          "energy_entity": "Energy fed into the grid",
+          "entsoe_token": "ENTSO-E API token (optional)"
+        },
+        "data_description": {
+          "energy_entity": "Total energy fed into the grid (kWh, total increasing), e.g. the return meter of the grid connection.",
+          "entsoe_token": "Primary spot price source. Without token, Energy-Charts is used."
+        }
+      },
+      "reauth_confirm": {
+        "title": "ENTSO-E token rejected",
+        "data": {
+          "entsoe_token": "ENTSO-E API token (optional)"
+        },
+        "data_description": {
+          "entsoe_token": "Primary spot price source. Without token, Energy-Charts is used."
+        },
+        "description": "ENTSO-E rejected the API token. Enter a new token."
+      }
+    },
+    "error": {
+      "invalid_auth": "The ENTSO-E token is invalid.",
+      "cannot_connect": "ENTSO-E could not be reached.",
+      "date_in_future": "The date lies in the future.",
+      "smart_meter_before_commissioning": "The smart meter cannot be installed before commissioning."
+    },
+    "abort": {
+      "already_configured": "This energy sensor is already configured.",
+      "reconfigure_successful": "Reconfiguration successful.",
+      "reauth_successful": "Token updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Change plant or billing",
+        "data": {
+          "valid_from": "Valid from",
+          "technology": "Technology",
+          "capacity_kwp": "Installed capacity",
+          "self_consumption": "With self-consumption",
+          "commissioning_date": "Commissioning date",
+          "smart_meter_since": "Smart meter installed on"
+        },
+        "data_description": {
+          "valid_from": "Day from which the new values apply. A past day recalculates the statistic from that day.",
+          "capacity_kwp": "Decisive for the minimum compensation (Art. 15 EnG).",
+          "self_consumption": "Only relevant for photovoltaic plants from 30 kW.",
+          "smart_meter_since": "Leave empty without smart meter. Ends the 2027 transition rule (Art. 80c EnV) on this day."
+        }
+      },
+      "billing": {
+        "title": "Billing",
+        "data": {
+          "billing_mode": "Billing",
+          "surcharge_rp": "Surcharge (e.g. guarantees of origin)",
+          "vat_rate_percent": "VAT rate (only if VAT-registered)"
+        },
+        "data_description": {
+          "surcharge_rp": "Additional amount paid by the utility per kWh, excl. VAT.",
+          "vat_rate_percent": "Leave empty if you are not registered for VAT."
+        }
+      },
+      "legal": {
+        "title": "Legal compensation",
+        "data": {
+          "forced_rule": "Calculation rule",
+          "provisional_price": "Price until the reference price is published",
+          "provisional_fixed_chf_kwh": "Fixed provisional price",
+          "provisional_difference": "Difference amount until publication (from 2027)",
+          "negative_spot": "Negative spot prices",
+          "minimum_override_rp": "Override minimum compensation"
+        },
+        "data_description": {
+          "forced_rule": "Automatic selects the rule required by law for each day."
+        },
+        "description": "Compensation according to Art. 15 EnG and Art. 12/12a/80c EnV."
+      },
+      "fixed": {
+        "title": "Fixed price",
+        "data": {
+          "fixed_price_chf_kwh": "Price"
+        }
+      },
+      "price_entity": {
+        "title": "Price sensor",
+        "data": {
+          "price_entity": "Price sensor (CHF/kWh)"
+        },
+        "data_description": {
+          "price_entity": "Its hourly mean is used as price."
+        }
+      }
+    },
+    "error": {
+      "date_in_future": "The date lies in the future.",
+      "smart_meter_before_commissioning": "The smart meter cannot be installed before commissioning."
+    }
+  },
+  "selector": {
+    "technology": {
+      "options": {
+        "photovoltaic": "Photovoltaics",
+        "hydro": "Hydropower",
+        "wind": "Wind",
+        "biomass": "Biomass"
+      }
+    },
+    "billing_mode": {
+      "options": {
+        "legal": "Legal (automatic)",
+        "custom_fixed": "Fixed price",
+        "custom_entity": "Price from sensor"
+      }
+    },
+    "forced_rule": {
+      "options": {
+        "auto": "Automatic (by law)",
+        "rmp": "Always quarterly reference price",
+        "spot": "Always spot price"
+      }
+    },
+    "provisional_price": {
+      "options": {
+        "minimum": "Minimum compensation",
+        "last_rmp": "Last published reference price",
+        "fixed": "Fixed value"
+      }
+    },
+    "provisional_difference": {
+      "options": {
+        "estimate": "Estimate from spot prices",
+        "zero": "Zero"
+      }
+    },
+    "negative_spot": {
+      "options": {
+        "pass_through": "Pass through (by law)",
+        "floor_zero": "Floor at 0"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Feed-in price"
+      },
+      "compensation_total": {
+        "name": "Compensation total"
+      },
+      "minimum_price": {
+        "name": "Minimum compensation"
+      },
+      "reference_price": {
+        "name": "Reference market price"
+      },
+      "last_write": {
+        "name": "Last statistic update"
+      },
+      "spot_price": {
+        "name": "Spot price"
+      }
+    }
+  },
+  "exceptions": {
+    "energy_statistic_missing": {
+      "message": "No long-term statistics found for {entity}."
+    },
+    "empty_range": {
+      "message": "The selected period contains no hours with energy data."
+    },
+    "write_not_verified": {
+      "message": "Writing statistic {statistic_id} could not be verified; it will be retried."
+    },
+    "entry_not_found": {
+      "message": "Config entry {entry_id} not found."
+    },
+    "entry_not_loaded": {
+      "message": "{title} is not loaded."
+    },
+    "end_before_start": {
+      "message": "The end lies before the start."
+    },
+    "invalid_quarter": {
+      "message": "Invalid quarter {quarter}, expected e.g. 2026-Q4."
+    },
+    "invalid_price": {
+      "message": "Invalid price."
+    }
+  },
+  "issues": {
+    "no_smart_meter_after_transition": {
+      "title": "{title}: no smart meter",
+      "description": "The 2027 transition rule (Art. 80c EnV) has ended. Without a smart meter the law is not conclusive; the spot price rule is used. Ask your grid operator and enter the installation date of the smart meter in the options."
+    },
+    "new_plant_without_smart_meter": {
+      "title": "{title}: new plant without smart meter",
+      "description": "Plants commissioned from 2027 need a smart meter. The spot price rule is used."
+    },
+    "large_plant_no_minimum": {
+      "title": "{title}: no minimum compensation",
+      "description": "Plants from 150 kW have no legal minimum compensation. Agree on the price with your grid operator and configure it as fixed price or price sensor if needed."
+    },
+    "energy_statistic_missing": {
+      "title": "{title}: no energy statistics",
+      "description": "{entity} has no long-term statistics. Make sure it has state class total_increasing and unit kWh, or reconfigure the integration."
+    },
+    "recalculate": {
+      "title": "{title}: recalculation from {valid_from}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Recalculate compensation",
+            "description": "The configuration of {title} was changed with effect from {valid_from}. Recalculating changes the total from {old_total} CHF to {new_total} CHF ({difference} CHF). Submit to rewrite the statistic."
+          }
+        },
+        "abort": {
+          "entry_not_loaded": "The plant is not loaded."
+        }
+      }
+    }
+  },
+  "services": {
+    "backfill": {
+      "name": "Recalculate",
+      "description": "Recalculates the compensation statistic for a period and rewrites it. Returns old and new totals.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Plant",
+          "description": "The plant to recalculate."
+        },
+        "start": {
+          "name": "Start",
+          "description": "First day (Europe/Zurich)."
+        },
+        "end": {
+          "name": "End",
+          "description": "Day after the last day; empty = until now."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only calculate, do not write."
+        }
+      }
+    },
+    "refresh_reference_prices": {
+      "name": "Refresh reference prices",
+      "description": "Downloads the BFE reference market prices now and recalculates changed quarters.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Plant",
+          "description": "The plant."
+        }
+      }
+    },
+    "set_reference_price": {
+      "name": "Set reference price",
+      "description": "Enters a reference market price manually; it is used only as long as the BFE has not published one. Omit the price to remove it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Plant",
+          "description": "The plant."
+        },
+        "quarter": {
+          "name": "Quarter",
+          "description": "Quarter, e.g. 2026-Q4."
+        },
+        "price_chf_mwh": {
+          "name": "Price",
+          "description": "Reference market price in CHF/MWh excl. VAT."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,596 @@
+"""Statistic writer: computes compensation and (re)writes the external statistic.
+
+See FSD appendix E. The statistic holds one row per hour: ``state`` is the
+compensation of that hour in CHF, ``sum`` the cumulative compensation. A
+correction rewrites every row from the start of the affected range up to the
+newest row in one ``async_add_external_statistics`` call, so the invariant
+``sum[h] = sum[h-1] + state[h]`` holds after every write.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections import defaultdict
+from collections.abc import Awaitable, Callable, Iterable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from itertools import pairwise
+from typing import Any
+
+from ch_feedin_compensation import (
+    CompensationCalculator,
+    ConfigHistory,
+    HourEnergy,
+    HourResult,
+    PriceData,
+    PriceStatus,
+    Quarter,
+    QuarterSummary,
+    RewritePlan,
+    StatRow,
+    Technology,
+    find_inconsistency,
+    plan_rewrite,
+    summarize,
+)
+from ch_feedin_compensation.timeutil import (
+    floor_hour,
+    iter_hours,
+    local_date,
+    local_midnight_utc,
+)
+from homeassistant.components.recorder.models import (
+    StatisticData,
+    StatisticMeanType,
+    StatisticMetaData,
+)
+from homeassistant.components.recorder.statistics import (
+    async_add_external_statistics,
+    get_last_statistics,
+    statistics_during_period,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.recorder import get_instance
+
+from .const import DOMAIN, LOGGER, STATISTIC_UNIT, SUM_TOLERANCE
+from .store import CacheStore
+
+HOUR = timedelta(hours=1)
+EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
+LEGAL_START = local_midnight_utc(date(2026, 1, 1))
+SHORT_TERM_WINDOW = timedelta(days=9)
+TOLERANCE = Decimal(str(SUM_TOLERANCE))
+VERIFY_ATTEMPTS = 3
+CLOSED_STATUSES = {PriceStatus.FINAL.value, PriceStatus.NO_RULE.value}
+
+type PriceProvider = Callable[
+    [datetime, datetime, ConfigHistory, dict[tuple[Quarter, Technology], Decimal]],
+    Awaitable[PriceData],
+]
+
+
+class StatisticWriteError(HomeAssistantError):
+    """The written statistic could not be verified."""
+
+
+@dataclass(frozen=True, slots=True)
+class WriteReport:
+    """Outcome of a calculation run."""
+
+    start: datetime
+    end: datetime
+    old_total: Decimal
+    new_total: Decimal
+    summaries: tuple[QuarterSummary, ...]
+    written: bool
+    warnings: tuple[str, ...] = ()
+    notices: tuple[str, ...] = ()
+
+    @property
+    def difference(self) -> Decimal:
+        """Return the change of the total in the range."""
+        return self.new_total - self.old_total
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return a service response."""
+        return {
+            "start": self.start.isoformat(),
+            "end": self.end.isoformat(),
+            "old_total_chf": float(round(self.old_total, 4)),
+            "new_total_chf": float(round(self.new_total, 4)),
+            "difference_chf": float(round(self.difference, 4)),
+            "written": self.written,
+            "quarters": [
+                {
+                    "quarter": str(s.quarter),
+                    "energy_kwh": float(round(s.energy_kwh, 3)),
+                    "compensation_chf": float(round(s.compensation_chf, 4)),
+                    "status": s.status.value,
+                    "rules": sorted(r.value for r in s.rules),
+                    "reference_price_chf_kwh": None
+                    if s.rmp_chf_kwh is None
+                    else float(s.rmp_chf_kwh),
+                }
+                for s in self.summaries
+            ],
+            "warnings": list(self.warnings),
+            "notices": list(self.notices),
+        }
+
+
+@dataclass(slots=True)
+class SyncState:
+    """Public state of the engine for entities and diagnostics."""
+
+    total_chf: Decimal | None = None
+    last_hour: datetime | None = None
+    last_report: WriteReport | None = None
+    energy_missing: bool = False
+    errors: list[str] = field(default_factory=list)
+
+
+def _dec(value: float | None) -> Decimal:
+    return Decimal(0) if value is None else Decimal(str(value))
+
+
+def _ts(value: float | datetime) -> datetime:
+    if isinstance(value, datetime):
+        return value.astimezone(UTC)
+    return datetime.fromtimestamp(value, UTC)
+
+
+def _worst(*statuses: str | None) -> str:
+    summary = QuarterSummary(Quarter(2000, 1))
+    summary.statuses.update(PriceStatus(s) for s in statuses if s)
+    return summary.status.value
+
+
+class CompensationEngine:
+    """Compute and write the compensation statistic of one config entry."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        title: str,
+        energy_entity: str,
+        cache: CacheStore,
+        price_provider: PriceProvider,
+    ) -> None:
+        """Initialise the engine."""
+        self.hass = hass
+        self.energy_entity = energy_entity
+        self.statistic_id = f"{DOMAIN}:compensation_{entry_id.lower()}"
+        self._title = title
+        self._cache = cache
+        self._prices = price_provider
+        self._lock = asyncio.Lock()
+        self.state = SyncState()
+
+    @property
+    def metadata(self) -> StatisticMetaData:
+        """Return the metadata of the external statistic."""
+        return StatisticMetaData(
+            mean_type=StatisticMeanType.NONE,
+            has_sum=True,
+            name=f"{self._title} compensation",
+            source=DOMAIN,
+            statistic_id=self.statistic_id,
+            unit_class=None,
+            unit_of_measurement=STATISTIC_UNIT,
+        )
+
+    # -- recorder access --------------------------------------------------
+
+    async def _run(self, func: Callable[..., Any], *args: Any) -> Any:
+        return await get_instance(self.hass).async_add_executor_job(func, *args)
+
+    async def _last_row(self) -> StatRow | None:
+        result = await self._run(
+            get_last_statistics,
+            self.hass,
+            1,
+            self.statistic_id,
+            False,
+            {"state", "sum"},
+        )
+        rows = result.get(self.statistic_id)
+        if not rows:
+            return None
+        row = rows[0]
+        return StatRow(_ts(row["start"]), _dec(row.get("state")), _dec(row.get("sum")))
+
+    async def _rows(self, start: datetime = EPOCH) -> list[StatRow]:
+        result = await self._run(
+            statistics_during_period,
+            self.hass,
+            start,
+            None,
+            {self.statistic_id},
+            "hour",
+            None,
+            {"state", "sum"},
+        )
+        return [
+            StatRow(_ts(r["start"]), _dec(r.get("state")), _dec(r.get("sum")))
+            for r in result.get(self.statistic_id, [])
+        ]
+
+    async def _energy_bounds(self) -> tuple[datetime, datetime] | None:
+        """Return (first hour >= legal start, end of last hour) of the energy stat."""
+        last = await self._run(
+            get_last_statistics, self.hass, 1, self.energy_entity, False, {"sum"}
+        )
+        rows = last.get(self.energy_entity)
+        if not rows:
+            return None
+        end = _ts(rows[0]["start"]) + HOUR
+        first = await self._run(
+            statistics_during_period,
+            self.hass,
+            LEGAL_START,
+            LEGAL_START + timedelta(days=400),
+            {self.energy_entity},
+            "hour",
+            None,
+            {"sum"},
+        )
+        first_rows = first.get(self.energy_entity)
+        start = _ts(first_rows[0]["start"]) if first_rows else end - HOUR
+        return max(start, LEGAL_START), end
+
+    async def _energy(
+        self, start: datetime, end: datetime, now: datetime
+    ) -> list[HourEnergy]:
+        """Return fed-in energy per hour; hours without data count as 0 kWh."""
+        hourly = await self._run(
+            statistics_during_period,
+            self.hass,
+            start,
+            end,
+            {self.energy_entity},
+            "hour",
+            {"energy": "kWh"},
+            {"change"},
+        )
+        by_hour = {
+            _ts(r["start"]): _dec(r.get("change"))
+            for r in hourly.get(self.energy_entity, [])
+        }
+        quarters = await self._quarter_hours(max(start, now - SHORT_TERM_WINDOW), end)
+        hours: list[HourEnergy] = []
+        for hour in iter_hours(start, end):
+            kwh = by_hour.get(hour, Decimal(0))
+            parts = quarters.get(hour)
+            if parts is not None and abs(sum(parts, Decimal(0)) - kwh) > Decimal(
+                "0.001"
+            ):
+                parts = None
+            hours.append(HourEnergy(hour, kwh, parts))
+        return hours
+
+    async def _quarter_hours(
+        self, start: datetime, end: datetime
+    ) -> dict[datetime, tuple[Decimal, Decimal, Decimal, Decimal]]:
+        """Aggregate 5-minute statistics to quarter hours where complete."""
+        if start >= end:
+            return {}
+        short = await self._run(
+            statistics_during_period,
+            self.hass,
+            start,
+            end,
+            {self.energy_entity},
+            "5minute",
+            {"energy": "kWh"},
+            {"change"},
+        )
+        buckets: dict[datetime, list[Decimal]] = defaultdict(lambda: [Decimal(0)] * 4)
+        counts: dict[datetime, int] = defaultdict(int)
+        for row in short.get(self.energy_entity, []):
+            moment = _ts(row["start"])
+            hour = floor_hour(moment)
+            buckets[hour][moment.minute // 15] += _dec(row.get("change"))
+            counts[hour] += 1
+        return {
+            hour: (parts[0], parts[1], parts[2], parts[3])
+            for hour, parts in buckets.items()
+            if counts[hour] == 12
+        }
+
+    # -- public API -------------------------------------------------------
+
+    def mark_dirty(self, start: datetime) -> None:
+        """Request recalculation from ``start`` at the next sync."""
+        journal = self._cache.data.journal
+        start = floor_hour(start)
+        if journal.dirty_from is None or start < journal.dirty_from:
+            journal.dirty_from = start
+
+    def open_quarters(self) -> list[Quarter]:
+        """Return quarters whose written values are not final yet."""
+        return sorted(
+            Quarter.parse(q)
+            for q, info in self._cache.data.journal.quarters.items()
+            if info.get("status") not in CLOSED_STATUSES
+        )
+
+    def check_reference_prices(
+        self,
+        history: ConfigHistory,
+        rmp: dict[tuple[Quarter, Technology], Decimal],
+    ) -> list[Quarter]:
+        """Mark quarters dirty whose reference price appeared or changed.
+
+        ``rmp`` maps (quarter, technology) to CHF/kWh.
+        """
+        changed: list[Quarter] = []
+        for key, info in self._cache.data.journal.quarters.items():
+            quarter = Quarter.parse(key)
+            technology = history.at(quarter.first_day).technology
+            price = rmp.get((quarter, technology))
+            if price is None:
+                continue
+            written = info.get("rmp")
+            status = info.get("status")
+            if status == PriceStatus.NO_RULE.value:
+                continue
+            if written is None or abs(Decimal(written) - price) > TOLERANCE:
+                changed.append(quarter)
+                self.mark_dirty(quarter.start)
+        if changed:
+            LOGGER.info(
+                "Reference price published or corrected for %s, recalculating",
+                ", ".join(str(q) for q in changed),
+            )
+        return changed
+
+    async def async_sync(self, history: ConfigHistory, now: datetime) -> None:
+        """Bring the statistic up to date (append, corrections, self-check)."""
+        async with self._lock:
+            journal = self._cache.data.journal
+            bounds = await self._energy_bounds()
+            self.state.energy_missing = bounds is None
+            if bounds is None:
+                return
+            first_hour, energy_end = bounds
+            last = await self._last_row()
+            today = local_date(now)
+            start = journal.dirty_from
+            if last is None:
+                start = first_hour
+            elif journal.last_daily != today:
+                for quarter in self.open_quarters()[:1]:
+                    start = min(start or quarter.start, quarter.start)
+                if (broken := await self._integrity_check()) is not None:
+                    LOGGER.warning("Statistic inconsistent at %s, repairing", broken)
+                    start = min(start or broken, broken)
+            if start is not None:
+                start = max(start, first_hour)
+                if start < energy_end:
+                    await self._rewrite(history, start, energy_end, now, write=True)
+                journal.dirty_from = None
+            elif last is not None and last.start + HOUR < energy_end:
+                await self._append(history, last, energy_end, now)
+            journal.last_daily = today
+            last = await self._last_row()
+            if last is not None:
+                self.state.total_chf = last.sum
+                self.state.last_hour = last.start
+
+    async def async_backfill(
+        self,
+        history: ConfigHistory,
+        start: datetime,
+        end: datetime | None,
+        now: datetime,
+        *,
+        dry_run: bool,
+    ) -> WriteReport:
+        """Recalculate a range on request (action ``backfill``)."""
+        async with self._lock:
+            bounds = await self._energy_bounds()
+            if bounds is None:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="energy_statistic_missing",
+                    translation_placeholders={"entity": self.energy_entity},
+                )
+            first_hour, energy_end = bounds
+            start = max(floor_hour(start), first_hour)
+            end = energy_end if end is None else min(floor_hour(end), energy_end)
+            if start >= end:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="empty_range"
+                )
+            report = await self._rewrite(history, start, end, now, write=not dry_run)
+            if not dry_run:
+                last = await self._last_row()
+                if last is not None:
+                    self.state.total_chf = last.sum
+                    self.state.last_hour = last.start
+            return report
+
+    # -- internals --------------------------------------------------------
+
+    async def _integrity_check(self) -> datetime | None:
+        rows = await self._rows()
+        if not rows:
+            return None
+        broken = find_inconsistency(Decimal(0), rows)
+        for previous, row in pairwise(rows):
+            if row.start - previous.start != HOUR:
+                gap = previous.start + HOUR
+                broken = gap if broken is None else min(broken, gap)
+                break
+        return broken
+
+    async def _calculate(
+        self,
+        history: ConfigHistory,
+        start: datetime,
+        end: datetime,
+        now: datetime,
+        estimates: dict[tuple[Quarter, Technology], Decimal],
+    ) -> list[HourResult]:
+        energy = await self._energy(start, end, now)
+        prices = await self._prices(start, end, history, estimates)
+        return CompensationCalculator(history, prices).calculate(energy)
+
+    async def _append(
+        self, history: ConfigHistory, last: StatRow, end: datetime, now: datetime
+    ) -> None:
+        start = last.start + HOUR
+        estimates = {
+            (Quarter.parse(q), history.at(Quarter.parse(q).first_day).technology): (
+                Decimal(v)
+            )
+            for q, v in self._cache.data.journal.estimates.items()
+        }
+        results = await self._calculate(history, start, end, now, estimates)
+        plan = plan_rewrite(
+            last.sum,
+            [],
+            {r.start: r.compensation_chf for r in results},
+            start,
+            end,
+        )
+        await self._write(plan)
+        journal = self._cache.data.journal
+        for summary in summarize(results):
+            key = str(summary.quarter)
+            info = journal.quarters.get(key, {})
+            journal.quarters[key] = {
+                "status": _worst(info.get("status"), summary.status.value),
+                "rmp": _rmp_text(summary) or info.get("rmp"),
+            }
+
+    async def _rewrite(
+        self,
+        history: ConfigHistory,
+        start: datetime,
+        end: datetime,
+        now: datetime,
+        *,
+        write: bool,
+    ) -> WriteReport:
+        calc_start = max(Quarter.of(start).start, LEGAL_START)
+        calc_start = min(calc_start, start)
+        results = await self._calculate(history, calc_start, end, now, {})
+        in_range = [r for r in results if r.start >= start]
+        rows = await self._rows()
+        anchor = Decimal(0)
+        existing: list[StatRow] = []
+        for row in rows:
+            if row.start < start:
+                anchor = row.sum
+            else:
+                existing.append(row)
+        plan = plan_rewrite(
+            anchor,
+            existing,
+            {r.start: r.compensation_chf for r in in_range},
+            start,
+            end,
+        )
+        changed = _changed(existing, plan.rows)
+        if write and changed:
+            await self._write(plan)
+        if write:
+            self._record_quarters(results)
+        report = WriteReport(
+            start=start,
+            end=end,
+            old_total=plan.old_total,
+            new_total=plan.new_total,
+            summaries=tuple(summarize(in_range)),
+            written=write and changed,
+            warnings=tuple(sorted({w.value for r in in_range for w in r.warnings})),
+            notices=tuple(sorted({n.value for r in in_range for n in r.notices})),
+        )
+        if write:
+            self.state.last_report = report
+            if changed:
+                self._cache.data.journal.last_difference = str(report.difference)
+        return report
+
+    def _record_quarters(self, results: Sequence[HourResult]) -> None:
+        journal = self._cache.data.journal
+        for summary in summarize(results):
+            journal.quarters[str(summary.quarter)] = {
+                "status": summary.status.value,
+                "rmp": _rmp_text(summary),
+            }
+        for quarter, estimate in _estimates(results).items():
+            journal.estimates[str(quarter)] = str(estimate)
+        open_keys = {str(q) for q in self.open_quarters()}
+        journal.estimates = {
+            q: v for q, v in journal.estimates.items() if q in open_keys
+        }
+
+    async def _write(self, plan: RewritePlan) -> None:
+        if not plan.rows:
+            return
+        async_add_external_statistics(
+            self.hass,
+            self.metadata,
+            [
+                StatisticData(start=r.start, state=float(r.state), sum=float(r.sum))
+                for r in plan.rows
+            ],
+        )
+        expected = plan.rows[-1]
+        for _attempt in range(VERIFY_ATTEMPTS):
+            await get_instance(self.hass).async_block_till_done()
+            last = await self._last_row()
+            if (
+                last is not None
+                and last.start == expected.start
+                and abs(last.sum - expected.sum) <= TOLERANCE
+            ):
+                journal = self._cache.data.journal
+                journal.last_write = datetime.now(UTC)
+                LOGGER.debug(
+                    "Wrote %d rows from %s, total %s CHF",
+                    len(plan.rows),
+                    plan.rows[0].start,
+                    expected.sum,
+                )
+                return
+        self.mark_dirty(plan.rows[0].start)
+        raise StatisticWriteError(
+            translation_domain=DOMAIN,
+            translation_key="write_not_verified",
+            translation_placeholders={"statistic_id": self.statistic_id},
+        )
+
+
+def _rmp_text(summary: QuarterSummary) -> str | None:
+    return None if summary.rmp_chf_kwh is None else str(summary.rmp_chf_kwh)
+
+
+def _changed(existing: Iterable[StatRow], planned: Iterable[StatRow]) -> bool:
+    old = {r.start: r for r in existing}
+    for row in planned:
+        current = old.get(row.start)
+        if (
+            current is None
+            or abs(current.state - row.state) > TOLERANCE
+            or abs(current.sum - row.sum) > TOLERANCE
+        ):
+            return True
+    return False
+
+
+def _estimates(results: Iterable[HourResult]) -> dict[Quarter, Decimal]:
+    """Energy-weighted spot price of quarters without published RMP."""
+    weighted: dict[Quarter, Decimal] = defaultdict(Decimal)
+    energy: dict[Quarter, Decimal] = defaultdict(Decimal)
+    for result in results:
+        if result.spot_chf_kwh is None or result.rmp_chf_kwh is not None:
+            continue
+        weighted[result.quarter] += result.energy_kwh * result.spot_chf_kwh
+        energy[result.quarter] += result.energy_kwh
+    return {q: weighted[q] / energy[q] for q in weighted if energy[q] > 0}

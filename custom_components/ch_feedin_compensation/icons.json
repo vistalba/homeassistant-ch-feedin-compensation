@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "sensor": {
+      "price": { "default": "mdi:cash-plus" },
+      "compensation_total": { "default": "mdi:cash-multiple" },
+      "minimum_price": { "default": "mdi:cash-lock" },
+      "reference_price": { "default": "mdi:scale-balance" },
+      "last_write": { "default": "mdi:database-clock" },
+      "spot_price": { "default": "mdi:chart-line" }
+    }
+  },
+  "services": {
+    "backfill": { "service": "mdi:database-refresh" },
+    "refresh_reference_prices": { "service": "mdi:cloud-download" },
+    "set_reference_price": { "service": "mdi:pencil" }
+  }
+}
