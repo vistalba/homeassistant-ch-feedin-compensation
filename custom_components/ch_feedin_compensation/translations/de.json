@@ -24,7 +24,7 @@
         },
         "data_description": {
           "technology": "Bestimmt den Referenz-Marktpreis und die Minimalvergütung.",
-          "capacity_kwp": "Massgebend für die Minimalvergütung (Art. 15 EnG).",
+          "capacity_kwp": "Photovoltaik: Gleichstrom-Spitzenleistung der Module in kWp (Vorderseite, gemäss Datenblatt), nicht die Wechselrichterleistung. Wasserkraft: mittlere mechanische Bruttoleistung. Wind und Biomasse: Nennleistung des Generators. Massgebend für die Minimalvergütung (Art. 13 EnV).",
           "self_consumption": "Nur relevant für Photovoltaikanlagen ab 30 kW.",
           "commissioning_date": "Anlagen mit Inbetriebnahme vor 2027 können 2027 die Übergangsregel nutzen.",
           "smart_meter_since": "Leer lassen ohne Smart Meter. Beendet die Übergangsregel 2027 (Art. 80c EnV) an diesem Tag."
@@ -151,7 +151,7 @@
         "data_description": {
           "valid_from": "Tag, ab dem die neuen Werte gelten. Ein vergangener Tag berechnet die Statistik ab diesem Tag neu.",
           "technology": "Bestimmt den Referenz-Marktpreis und die Minimalvergütung.",
-          "capacity_kwp": "Massgebend für die Minimalvergütung (Art. 15 EnG).",
+          "capacity_kwp": "Photovoltaik: Gleichstrom-Spitzenleistung der Module in kWp (Vorderseite, gemäss Datenblatt), nicht die Wechselrichterleistung. Wasserkraft: mittlere mechanische Bruttoleistung. Wind und Biomasse: Nennleistung des Generators. Massgebend für die Minimalvergütung (Art. 13 EnV).",
           "self_consumption": "Nur relevant für Photovoltaikanlagen ab 30 kW.",
           "commissioning_date": "Anlagen mit Inbetriebnahme vor 2027 können 2027 die Übergangsregel nutzen.",
           "smart_meter_since": "Leer lassen ohne Smart Meter. Beendet die Übergangsregel 2027 (Art. 80c EnV) an diesem Tag."

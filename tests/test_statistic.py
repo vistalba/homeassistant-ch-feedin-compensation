@@ -13,6 +13,9 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ch_feedin_compensation.const import DOMAIN
+from homeassistant.components.energy.data import (
+    async_get_manager as async_get_energy_manager,
+)
 from homeassistant.components.recorder import Recorder
 from homeassistant.components.recorder.models import (
     StatisticData,
@@ -31,6 +34,7 @@ from homeassistant.helpers.recorder import get_instance
 
 from .conftest import (
     BASE_SNAPSHOT,
+    ENERGY_ENTITY,
     PUBLISHED_Q3,
     hours,
     import_energy,
@@ -312,6 +316,44 @@ async def test_legal_notice_issue_and_remove(
     assert not issue_registry.async_get_issue(
         DOMAIN, "large_plant_no_minimum_01TESTENTRY"
     )
+
+
+async def test_remove_keeps_statistic_used_by_dashboard(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    env: None,
+    freezer: FrozenDateTimeFactory,
+    mock_rmp: AsyncMock,
+) -> None:
+    """A statistic selected in the Energy dashboard survives removal."""
+    freezer.move_to(local(2026, 9, 3, 12) + timedelta(minutes=20))
+    await import_energy(hass, local(2026, 9, 1), local(2026, 9, 3, 12))
+    entry = make_entry()
+    await _setup(hass, entry)
+    rows = await _rows(hass)
+    manager = await async_get_energy_manager(hass)
+    await manager.async_update(
+        {
+            "energy_sources": [
+                {
+                    "type": "grid",
+                    "stat_energy_from": None,
+                    "stat_energy_to": ENERGY_ENTITY,
+                    "stat_cost": None,
+                    "entity_energy_price": None,
+                    "number_energy_price": None,
+                    "stat_compensation": STAT_ID,
+                    "entity_energy_price_export": None,
+                    "number_energy_price_export": None,
+                    "cost_adjustment_day": 0,
+                }
+            ]
+        }
+    )
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_wait_recording_done_local(hass)
+    assert await _rows(hass) == rows
 
 
 async def async_wait_recording_done_local(hass: HomeAssistant) -> None:

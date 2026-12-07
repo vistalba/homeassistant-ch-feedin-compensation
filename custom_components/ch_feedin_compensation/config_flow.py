@@ -129,7 +129,7 @@ def plant_schema(defaults: Mapping[str, Any]) -> vol.Schema:
                 _select([t.value for t in Technology], CONF_TECHNOLOGY)
             ),
             _required(defaults, CONF_CAPACITY_KWP, 10): _number(
-                0.1, 100000, 0.01, "kW"
+                0.1, 100000, 0.01, "kW / kWp"
             ),
             _required(defaults, CONF_SELF_CONSUMPTION, True): BooleanSelector(),
             _required(defaults, CONF_COMMISSIONING_DATE, "2020-01-01"): (

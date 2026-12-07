@@ -24,7 +24,7 @@
         },
         "data_description": {
           "technology": "Détermine le prix de marché de référence et la rémunération minimale.",
-          "capacity_kwp": "Déterminante pour la rémunération minimale (art. 15 LEne).",
+          "capacity_kwp": "Photovoltaïque: puissance de crête en courant continu des modules en kWc (face avant, selon la fiche technique), pas la puissance de l'onduleur. Hydraulique: puissance mécanique brute moyenne. Éolien et biomasse: puissance nominale de la génératrice. Déterminante pour la rémunération minimale (art. 13 OEne).",
           "self_consumption": "Seulement pertinent pour les installations photovoltaïques dès 30 kW.",
           "commissioning_date": "Les installations mises en service avant 2027 peuvent utiliser la règle transitoire en 2027.",
           "smart_meter_since": "Laisser vide sans compteur intelligent. Termine la règle transitoire 2027 (art. 80c OEne) ce jour-là."
@@ -151,7 +151,7 @@
         "data_description": {
           "valid_from": "Jour dès lequel les nouvelles valeurs s'appliquent. Un jour passé recalcule la statistique dès ce jour.",
           "technology": "Détermine le prix de marché de référence et la rémunération minimale.",
-          "capacity_kwp": "Déterminante pour la rémunération minimale (art. 15 LEne).",
+          "capacity_kwp": "Photovoltaïque: puissance de crête en courant continu des modules en kWc (face avant, selon la fiche technique), pas la puissance de l'onduleur. Hydraulique: puissance mécanique brute moyenne. Éolien et biomasse: puissance nominale de la génératrice. Déterminante pour la rémunération minimale (art. 13 OEne).",
           "self_consumption": "Seulement pertinent pour les installations photovoltaïques dès 30 kW.",
           "commissioning_date": "Les installations mises en service avant 2027 peuvent utiliser la règle transitoire en 2027.",
           "smart_meter_since": "Laisser vide sans compteur intelligent. Termine la règle transitoire 2027 (art. 80c OEne) ce jour-là."

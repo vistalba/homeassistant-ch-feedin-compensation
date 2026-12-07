@@ -24,7 +24,7 @@
         },
         "data_description": {
           "technology": "Determines the reference market price and the minimum compensation.",
-          "capacity_kwp": "Decisive for the minimum compensation (Art. 15 EnG).",
+          "capacity_kwp": "Photovoltaics: DC peak power of the modules in kWp (front side, as on the module data sheet), not the inverter power. Hydropower: mean mechanical gross power. Wind and biomass: generator rating. Decisive for the minimum compensation (Art. 13 EnV).",
           "self_consumption": "Only relevant for photovoltaic plants from 30 kW.",
           "commissioning_date": "Plants commissioned before 2027 may use the 2027 transition rule.",
           "smart_meter_since": "Leave empty without smart meter. Ends the 2027 transition rule (Art. 80c EnV) on this day."
@@ -151,7 +151,7 @@
         "data_description": {
           "valid_from": "Day from which the new values apply. A past day recalculates the statistic from that day.",
           "technology": "Determines the reference market price and the minimum compensation.",
-          "capacity_kwp": "Decisive for the minimum compensation (Art. 15 EnG).",
+          "capacity_kwp": "Photovoltaics: DC peak power of the modules in kWp (front side, as on the module data sheet), not the inverter power. Hydropower: mean mechanical gross power. Wind and biomass: generator rating. Decisive for the minimum compensation (Art. 13 EnV).",
           "self_consumption": "Only relevant for photovoltaic plants from 30 kW.",
           "commissioning_date": "Plants commissioned before 2027 may use the 2027 transition rule.",
           "smart_meter_since": "Leave empty without smart meter. Ends the 2027 transition rule (Art. 80c EnV) on this day."

@@ -24,7 +24,7 @@
         },
         "data_description": {
           "technology": "Determina il prezzo di mercato di riferimento e la rimunerazione minima.",
-          "capacity_kwp": "Determinante per la rimunerazione minima (art. 15 LEne).",
+          "capacity_kwp": "Fotovoltaico: potenza di picco in corrente continua dei moduli in kWp (lato anteriore, secondo la scheda tecnica), non la potenza dell'inverter. Idroelettrico: potenza meccanica lorda media. Eolico e biomassa: potenza nominale del generatore. Determinante per la rimunerazione minima (art. 13 OEn).",
           "self_consumption": "Rilevante solo per impianti fotovoltaici da 30 kW.",
           "commissioning_date": "Gli impianti messi in esercizio prima del 2027 possono usare la regola transitoria nel 2027.",
           "smart_meter_since": "Lasciare vuoto senza contatore intelligente. Termina la regola transitoria 2027 (art. 80c OEn) in quel giorno."
@@ -151,7 +151,7 @@
         "data_description": {
           "valid_from": "Giorno da cui valgono i nuovi valori. Un giorno passato ricalcola la statistica da quel giorno.",
           "technology": "Determina il prezzo di mercato di riferimento e la rimunerazione minima.",
-          "capacity_kwp": "Determinante per la rimunerazione minima (art. 15 LEne).",
+          "capacity_kwp": "Fotovoltaico: potenza di picco in corrente continua dei moduli in kWp (lato anteriore, secondo la scheda tecnica), non la potenza dell'inverter. Idroelettrico: potenza meccanica lorda media. Eolico e biomassa: potenza nominale del generatore. Determinante per la rimunerazione minima (art. 13 OEn).",
           "self_consumption": "Rilevante solo per impianti fotovoltaici da 30 kW.",
           "commissioning_date": "Gli impianti messi in esercizio prima del 2027 possono usare la regola transitoria nel 2027.",
           "smart_meter_since": "Lasciare vuoto senza contatore intelligente. Termina la regola transitoria 2027 (art. 80c OEn) in quel giorno."

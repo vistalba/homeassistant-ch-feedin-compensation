@@ -85,7 +85,7 @@ Settings → Devices & services → **Add integration** → *Swiss Feed-in Compe
 | Field | What to enter | Effect |
 |---|---|---|
 | **Technology** | The type of your plant. | ![Technology selection](images/02a-technology.png) Selects the reference market price (each technology has its own) and the minimum compensation. |
-| **Installed capacity** (kW) | The capacity on your connection agreement (for PV usually the inverter AC power or the module power in kWp, as your grid operator uses it). | Decides the minimum: PV below 30 kW: 6 Rp./kWh; PV 30–150 kW with self-consumption: 180/capacity Rp./kWh; hydro below 150 kW: 12 Rp./kWh; from 150 kW no minimum. |
+| **Installed capacity** (kW / kWp) | As defined in Art. 13 EnV: **photovoltaics: DC peak power of the modules in kWp** (sum of the module ratings on the data sheet, front side) – *not* the inverter power. Example: 30 modules × 400 Wp = 12 kWp, even with a 10 kW inverter. Hydropower: mean mechanical gross power. Wind and biomass: generator rating. | Decides the minimum: PV below 30 kW: 6 Rp./kWh; PV 30–150 kW with self-consumption: 180/capacity Rp./kWh; hydro below 150 kW: 12 Rp./kWh; from 150 kW no minimum. |
 | **With self-consumption** | On if you use part of your production yourself (normal case for houses). | Only matters for PV plants from 30 kW: without self-consumption the minimum is 6.2 Rp./kWh. |
 | **Commissioning date** | Day the plant first fed into the grid. | Plants commissioned before 2027 may keep the 2026 method during 2027 as long as they have no smart meter (transition rule, Art. 80c EnV). |
 | **Smart meter installed on** | Leave **empty** if you have no smart meter. Otherwise the installation day. | Ends the 2027 transition rule on that day; from then the spot price rule applies. If a smart meter is installed later, enter it via Options → *Plant or billing changed*. |
@@ -320,7 +320,12 @@ Settings → Repairs may show:
 
 **Switch back** to the old method: Energy configuration → your grid connection → *Export compensation* → select your previous method (static rate or rate entity) again → Save. Home Assistant continues its old statistic from now on; **the period in which the integration was used is empty (0) in the dashboard**, because Home Assistant did not record its own compensation during that time.
 
-**Remove** the integration: first switch the Energy dashboard back (see above), then Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete. **Deleting removes the integration's statistic** together with its cache. Your energy statistics and Home Assistant's own compensation statistic are not affected.
+**Remove** the integration: Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete.
+
+* If the Energy dashboard **still uses** the integration's statistic, the statistic is **kept**. The dashboard keeps showing all past amounts; from the removal on, no new hours are added. You can then switch the dashboard back for the future (see above) – but that again shows the whole history from Home Assistant's own statistic, with the gap described above.
+* If the dashboard does **not** use it, the statistic is deleted together with the cache.
+
+Your energy statistics and Home Assistant's own compensation statistic are never affected. A kept statistic can be removed later in Developer tools → Statistics, if Home Assistant offers it there; otherwise it simply stays (it needs very little space).
 
 If you only want to pause the integration, disable it instead of deleting it: the statistic is kept, and missing hours are added after enabling it again.
 

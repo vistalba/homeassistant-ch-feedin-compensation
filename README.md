@@ -70,7 +70,7 @@ Requires Home Assistant 2026.7 or newer with the recorder enabled.
 | Step | Parameter | Description |
 |---|---|---|
 | Plant | Name, energy sensor | Sensor of the energy fed into the grid (kWh, `total_increasing`, with long-term statistics). |
-| Plant data | Technology, capacity, self-consumption, commissioning date, smart meter since | Determine the minimum compensation and the applicable rule. |
+| Plant data | Technology, capacity, self-consumption, commissioning date, smart meter since | Determine the minimum compensation and the applicable rule. PV capacity = DC peak power of the modules in kWp (Art. 13 EnV), not the inverter power. |
 | Billing | Mode, surcharge, VAT rate | *Legal (automatic)*, *Fixed price* or *Price from sensor*. VAT only if you are VAT-registered. |
 | Legal | Calculation rule, provisional price, difference amount, negative spot prices, minimum override, ENTSO-E token | Defaults follow the law. |
 | Settings | Demo mode, start date, current compensation statistic | Demo mode (default on): calculate only, write no statistic. Start date: the integration calculates from this day; before it, its statistic copies the current compensation statistic of the Energy dashboard (pre-filled). |
@@ -136,7 +136,7 @@ Every hour at minute 12 (after the recorder has compiled the hourly statistics) 
 
 ## Removal
 
-Switch the Energy dashboard back to your previous compensation method first, then Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete. The stored price cache and the integration's compensation statistic are removed; other statistics are not touched. See [user guide, chapter 11](docs/user-guide.md#11-switching-back-and-removing-the-integration).
+Settings → Devices & services → Swiss Feed-in Compensation → ⋮ → Delete. The price cache is removed. The integration's statistic is kept if the Energy dashboard still uses it (history stays visible, no new hours), otherwise it is deleted. Other statistics are never touched. See [user guide, chapter 11](docs/user-guide.md#11-switching-back-and-removing-the-integration).
 
 ## License
 

@@ -1071,7 +1071,7 @@ stateDiagram-v2
 | Neustart während Backfill | FR-3.5.3. |
 | Recorder-Purge der Energie-Statistik | Langzeitstatistik wird standardmässig nicht gelöscht; falls doch, Stunden ohne Daten bleiben unverändert und werden gemeldet. |
 | Benutzer löscht die Vergütungsstatistik | Nächste Fortschreibung erkennt fehlende Statistik und bietet vollständigen Backfill an. |
-| Entfernen des Config Entry | Statistik bleibt erhalten (Dashboard-Historie); Doku beschreibt manuelles Löschen. |
+| Entfernen des Config Entry | Statistik bleibt erhalten, wenn das Energy Dashboard sie verwendet (Historie sichtbar, keine neuen Stunden); sonst wird sie gelöscht. Cache wird immer gelöscht. |
 | Mehrere Einträge auf dieselbe Energie-Entität | Abgelehnt (BR-3.1.1c). |
 
 ### 6.4 Kritischer Ablauf: Berechnung einer Stunde
@@ -1133,7 +1133,7 @@ flowchart TD
 | 0.4 | 2026-12-07 | Claude | Entscheide OQ-2 bis OQ-8 und Name eingearbeitet |
 | 0.5 | 2026-12-07 | Claude | An Umsetzung angeglichen: FX-Quelle SNB-RSS + EZB-Fallback, Schätzung täglich, RMP-Abruffenster, Vergütungs-Sensor ohne state_class |
 | 0.6 | 2026-12-07 | Claude | Wechselkurse: Quellen, Lücken und Abweichung SNB/EZB dokumentiert (BR-3.3.4a–d) |
-| 0.7 | 2026-12-07 | Claude | Demo-Modus, Startdatum und bisherige Statistik (FR-3.5.4) |
+| 0.7 | 2026-12-07 | Claude | Demo-Modus, Startdatum und bisherige Statistik (FR-3.5.4); Statistik bleibt beim Entfernen erhalten, wenn das Energy Dashboard sie verwendet |
 | 0.3 | 2026-12-07 | Claude | RMP-Quelle verifiziert; Backfill auf Neuschreiben bis zur Gegenwart umgestellt (nur Import-Funktion des Recorders); reale Werte in Anhang D |
 
 ---
