@@ -217,7 +217,10 @@ async def test_options_add_snapshot(
     entry = make_entry()
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["step_id"] == "init"
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "change"}
+    )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"valid_from": "2099-01-01", **PLANT, "capacity_kwp": 40}
     )
@@ -245,6 +248,10 @@ async def test_options_invalid_and_replace(
     entry = make_entry()
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "change"}
+    )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {"valid_from": "2026-01-01", **PLANT, "commissioning_date": "2099-01-01"},
@@ -261,3 +268,40 @@ async def test_options_invalid_and_replace(
     assert len(entry.options["history"]) == 1
     assert entry.options["history"][0]["capacity_kwp"] == "5.0"
     assert BASE_SNAPSHOT["capacity_kwp"] == "12"
+
+
+async def test_settings_and_defaults(
+    recorder_mock: Recorder, hass: HomeAssistant, env: None
+) -> None:
+    """Start date and demo mode are stored as general options."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Solar",
+            "energy_entity": ENERGY_ENTITY,
+            "start_date": "2027-01-01",
+            "demo_mode": True,
+        },
+    )
+    await hass.config_entries.flow.async_configure(result["flow_id"], PLANT)
+    await hass.config_entries.flow.async_configure(result["flow_id"], BILLING_LEGAL)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], LEGAL)
+    assert result["options"]["start_date"] == "2027-01-01"
+    assert result["options"]["demo_mode"] is True
+
+    entry = result["result"]
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    assert result["step_id"] == "settings"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"start_date": "2026-07-01", "demo_mode": False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["start_date"] == "2026-07-01"
+    assert entry.options["demo_mode"] is False
+    assert len(entry.options["history"]) == 1

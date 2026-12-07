@@ -37,7 +37,12 @@ from ch_feedin_compensation.sources import (
     SnbRssFxClient,
 )
 from ch_feedin_compensation.sources.fx import SOURCE_SNB
-from ch_feedin_compensation.timeutil import floor_hour, iter_hours, local_date
+from ch_feedin_compensation.timeutil import (
+    floor_hour,
+    iter_hours,
+    local_date,
+    local_midnight_utc,
+)
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -47,10 +52,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_DEMO_MODE,
     CONF_ENERGY_ENTITY,
     CONF_ENTSOE_TOKEN,
     CONF_HISTORY,
     CONF_PRICE_ENTITY,
+    CONF_START_DATE,
+    DEFAULT_START_DATE,
     DOMAIN,
     LOGGER,
     RMP_DAILY_INTERVAL,
@@ -94,6 +102,8 @@ class FeedinData:
     spot_now_chf_kwh: Decimal | None
     total_chf: Decimal | None
     last_write: datetime | None
+    demo_mode: bool = False
+    start_date: date | None = None
     errors: dict[str, str] = field(default_factory=dict)
 
 
@@ -156,6 +166,12 @@ class FeedinCoordinator(DataUpdateCoordinator[FeedinData]):
             entry.data[CONF_ENERGY_ENTITY],
             cache,
             self.async_price_data,
+            start=local_midnight_utc(
+                date.fromisoformat(
+                    entry.options.get(CONF_START_DATE, DEFAULT_START_DATE)
+                )
+            ),
+            write_enabled=not entry.options.get(CONF_DEMO_MODE, False),
         )
         self._force_rmp = False
 
@@ -388,7 +404,11 @@ class FeedinCoordinator(DataUpdateCoordinator[FeedinData]):
             spot_now=spot_now,
             spot_now_chf_kwh=spot_chf,
             total_chf=self.engine.state.total_chf,
-            last_write=self.cache.data.journal.last_write,
+            last_write=None
+            if not self.engine.write_enabled
+            else self.cache.data.journal.last_write,
+            demo_mode=not self.engine.write_enabled,
+            start_date=local_date(self.engine.start),
             errors=dict(self.errors),
         )
 

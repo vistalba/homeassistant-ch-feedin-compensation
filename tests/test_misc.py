@@ -32,6 +32,7 @@ from homeassistant.components.recorder.models import (
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -295,6 +296,10 @@ async def test_options_past_date_offers_recalculation(
     """A change valid from a past day offers a recalculation with preview."""
     assert await async_setup_component(hass, "repairs", {})
     result = await hass.config_entries.options.async_init(loaded.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "change"}
+    )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {

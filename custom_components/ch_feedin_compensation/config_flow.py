@@ -52,6 +52,7 @@ from .const import (
     CONF_BILLING_MODE,
     CONF_CAPACITY_KWP,
     CONF_COMMISSIONING_DATE,
+    CONF_DEMO_MODE,
     CONF_ENERGY_ENTITY,
     CONF_ENTSOE_TOKEN,
     CONF_FIXED_PRICE,
@@ -65,10 +66,12 @@ from .const import (
     CONF_PROVISIONAL_PRICE,
     CONF_SELF_CONSUMPTION,
     CONF_SMART_METER_SINCE,
+    CONF_START_DATE,
     CONF_SURCHARGE_RP,
     CONF_TECHNOLOGY,
     CONF_VALID_FROM,
     CONF_VAT_RATE,
+    DEFAULT_START_DATE,
     DOMAIN,
 )
 from .repairs import async_create_recalculate_issue
@@ -176,6 +179,16 @@ def legal_schema(defaults: Mapping[str, Any], *, with_token: bool) -> vol.Schema
     return vol.Schema(schema)
 
 
+def settings_schema(defaults: Mapping[str, Any]) -> vol.Schema:
+    """Return the schema of the general settings."""
+    return vol.Schema(
+        {
+            _required(defaults, CONF_START_DATE, DEFAULT_START_DATE): DateSelector(),
+            _required(defaults, CONF_DEMO_MODE, False): BooleanSelector(),
+        }
+    )
+
+
 FIXED_SCHEMA = vol.Schema(
     {vol.Required(CONF_FIXED_PRICE): _number(0, 5, "any", PRICE_UNIT)}
 )
@@ -244,6 +257,7 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialise the flow."""
         self._data: dict[str, Any] = {}
         self._values: dict[str, Any] = {}
+        self._settings: dict[str, Any] = {}
 
     @staticmethod
     @callback
@@ -258,6 +272,10 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             await self.async_set_unique_id(user_input[CONF_ENERGY_ENTITY])
             self._abort_if_unique_id_configured()
+            self._settings = {
+                CONF_START_DATE: user_input.pop(CONF_START_DATE),
+                CONF_DEMO_MODE: user_input.pop(CONF_DEMO_MODE),
+            }
             self._data = dict(user_input)
             return await self.async_step_plant()
         return self.async_show_form(
@@ -267,7 +285,7 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_NAME): TextSelector(),
                     vol.Required(CONF_ENERGY_ENTITY): energy_selector(),
                 }
-            ),
+            ).extend(settings_schema({}).schema),
         )
 
     async def async_step_plant(
@@ -342,7 +360,7 @@ class FeedinConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _create(self) -> ConfigFlowResult:
         snapshot = snapshot_dict({**self._values, CONF_VALID_FROM: INITIAL_VALID_FROM})
-        options: dict[str, Any] = {CONF_HISTORY: [snapshot]}
+        options: dict[str, Any] = {**self._settings, CONF_HISTORY: [snapshot]}
         if price_entity := self._data.pop(CONF_PRICE_ENTITY, None):
             options[CONF_PRICE_ENTITY] = price_entity
         title = self._data.pop(CONF_NAME)
@@ -424,6 +442,27 @@ class FeedinOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Choose what to change."""
+        return self.async_show_menu(step_id="init", menu_options=["change", "settings"])
+
+    async def async_step_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Start date and demo mode."""
+        if user_input is not None:
+            # A changed start date is applied to the integration's own
+            # statistic at the next update (engine compares the stored start).
+            return self.async_create_entry(
+                data={**self.config_entry.options, **user_input}
+            )
+        return self.async_show_form(
+            step_id="settings",
+            data_schema=settings_schema(self.config_entry.options),
+        )
+
+    async def async_step_change(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Valid-from date and plant data."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -442,7 +481,7 @@ class FeedinOptionsFlow(OptionsFlowWithReload):
                 ): DateSelector()
             }
         ).extend(plant_schema(defaults).schema)
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="change", data_schema=schema, errors=errors)
 
     async def async_step_billing(
         self, user_input: dict[str, Any] | None = None
@@ -508,7 +547,7 @@ class FeedinOptionsFlow(OptionsFlowWithReload):
         ]
         history.append(snapshot)
         history.sort(key=lambda s: s[CONF_VALID_FROM])
-        options: dict[str, Any] = {CONF_HISTORY: history}
+        options: dict[str, Any] = {**self.config_entry.options, CONF_HISTORY: history}
         price_entity = self._price_entity or self.config_entry.options.get(
             CONF_PRICE_ENTITY
         )

@@ -315,3 +315,72 @@ async def async_wait_recording_done_local(hass: HomeAssistant) -> None:
     )
 
     await async_wait_recording_done(hass)
+
+
+async def test_demo_mode_writes_nothing(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    env: None,
+    freezer: FrozenDateTimeFactory,
+    mock_rmp: AsyncMock,
+) -> None:
+    """Demo mode calculates the total but creates no statistic."""
+    freezer.move_to(local(2026, 9, 3, 12) + timedelta(minutes=20))
+    energy = await import_energy(hass, local(2026, 9, 1), local(2026, 9, 3, 12))
+    entry = make_entry(options={"demo_mode": True})
+    await _setup(hass, entry)
+    assert await _rows(hass) == []
+    state = hass.states.get("sensor.solar_compensation_total")
+    assert float(state.state) == pytest.approx(sum(energy.values()) * 0.06, abs=0.01)
+    assert state.attributes["demo_mode"] is True
+    assert hass.states.get("sensor.solar_last_statistic_update").state == "unknown"
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        "backfill",
+        {"config_entry_id": entry.entry_id, "start": "2026-09-01"},
+        blocking=True,
+        return_response=True,
+    )
+    assert response["written"] is False
+    assert await _rows(hass) == []
+
+
+async def test_start_date(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    env: None,
+    freezer: FrozenDateTimeFactory,
+    mock_rmp: AsyncMock,
+) -> None:
+    """Nothing before the start date; moving it later zeroes earlier rows."""
+    freezer.move_to(local(2026, 9, 5, 12) + timedelta(minutes=20))
+    energy = await import_energy(hass, local(2026, 9, 1), local(2026, 9, 5, 12))
+    entry = make_entry(options={"start_date": "2026-09-03"})
+    await _setup(hass, entry)
+    rows = await _rows(hass)
+    assert rows[0]["start"] == local(2026, 9, 3).timestamp()
+    after = _total(energy, local(2026, 9, 3), local(2026, 9, 5, 12))
+    assert rows[-1]["sum"] == pytest.approx(after * 0.06, abs=0.01)
+
+    # Earlier start date: hours are added in front.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "start_date": "2026-09-01"}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    assert rows[0]["start"] == local(2026, 9, 1).timestamp()
+    assert rows[-1]["sum"] == pytest.approx(sum(energy.values()) * 0.06, abs=0.01)
+
+    # Later start date again: earlier rows become 0.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "start_date": "2026-09-04"}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    rows = await _rows(hass)
+    _check_invariant(rows)
+    later = _total(energy, local(2026, 9, 4), local(2026, 9, 5, 12))
+    assert rows[-1]["sum"] == pytest.approx(later * 0.06, abs=0.01)

@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
@@ -158,9 +158,18 @@ class CompensationEngine:
         energy_entity: str,
         cache: CacheStore,
         price_provider: PriceProvider,
+        *,
+        start: datetime = LEGAL_START,
+        write_enabled: bool = True,
     ) -> None:
-        """Initialise the engine."""
+        """Initialise the engine.
+
+        ``start``: nothing is calculated or written before this hour.
+        ``write_enabled``: ``False`` is the demo mode (calculate only).
+        """
         self.hass = hass
+        self.start = max(start, LEGAL_START)
+        self.write_enabled = write_enabled
         self.energy_entity = energy_entity
         self.statistic_id = f"{DOMAIN}:compensation_{entry_id.lower()}"
         self._title = title
@@ -219,7 +228,7 @@ class CompensationEngine:
         ]
 
     async def _energy_bounds(self) -> tuple[datetime, datetime] | None:
-        """Return (first hour >= legal start, end of last hour) of the energy stat."""
+        """Return (first hour >= start, end of last hour) of the energy stat."""
         last = await self._run(
             get_last_statistics, self.hass, 1, self.energy_entity, False, {"sum"}
         )
@@ -230,8 +239,8 @@ class CompensationEngine:
         first = await self._run(
             statistics_during_period,
             self.hass,
-            LEGAL_START,
-            LEGAL_START + timedelta(days=400),
+            self.start,
+            self.start + timedelta(days=400),
             {self.energy_entity},
             "hour",
             None,
@@ -239,7 +248,7 @@ class CompensationEngine:
         )
         first_rows = first.get(self.energy_entity)
         start = _ts(first_rows[0]["start"]) if first_rows else end - HOUR
-        return max(start, LEGAL_START), end
+        return max(start, self.start), end
 
     async def _energy(
         self, start: datetime, end: datetime, now: datetime
@@ -356,9 +365,21 @@ class CompensationEngine:
             if bounds is None:
                 return
             first_hour, energy_end = bounds
-            last = await self._last_row()
             today = local_date(now)
+            if not self.write_enabled:
+                await self._sync_demo(history, first_hour, energy_end, now)
+                journal.last_daily = today
+                return
+            last = await self._last_row()
             start = journal.dirty_from
+            floor = first_hour
+            if journal.start != self.start:
+                # Start date changed: rows before the new start become 0,
+                # hours between a later old start and an earlier new one are added.
+                if last is not None and journal.start is not None:
+                    floor = min(journal.start, self.start)
+                    start = min(start or floor, floor)
+                journal.start = self.start
             if last is None:
                 start = first_hour
             elif journal.last_daily != today:
@@ -368,7 +389,7 @@ class CompensationEngine:
                     LOGGER.warning("Statistic inconsistent at %s, repairing", broken)
                     start = min(start or broken, broken)
             if start is not None:
-                start = max(start, first_hour)
+                start = max(start, floor)
                 if start < energy_end:
                     await self._rewrite(history, start, energy_end, now, write=True)
                 journal.dirty_from = None
@@ -379,6 +400,28 @@ class CompensationEngine:
             if last is not None:
                 self.state.total_chf = last.sum
                 self.state.last_hour = last.start
+
+    async def _sync_demo(
+        self,
+        history: ConfigHistory,
+        first_hour: datetime,
+        energy_end: datetime,
+        now: datetime,
+    ) -> None:
+        """Demo mode: calculate from the start, write nothing."""
+        journal = self._cache.data.journal
+        due = (
+            self.state.last_report is None
+            or journal.dirty_from is not None
+            or journal.last_daily != local_date(now)
+        )
+        if not due or first_hour >= energy_end:
+            return
+        report = await self._rewrite(history, first_hour, energy_end, now, write=False)
+        self.state.last_report = report
+        self.state.total_chf = report.new_total
+        self.state.last_hour = energy_end - HOUR
+        journal.dirty_from = None
 
     async def async_backfill(
         self,
@@ -405,6 +448,7 @@ class CompensationEngine:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN, translation_key="empty_range"
                 )
+            dry_run = dry_run or not self.write_enabled
             report = await self._rewrite(history, start, end, now, write=not dry_run)
             if not dry_run:
                 last = await self._last_row()
@@ -437,7 +481,12 @@ class CompensationEngine:
     ) -> list[HourResult]:
         energy = await self._energy(start, end, now)
         prices = await self._prices(start, end, history, estimates)
-        return CompensationCalculator(history, prices).calculate(energy)
+        results = CompensationCalculator(history, prices).calculate(energy)
+        # Nothing is compensated before the configured start.
+        return [
+            r if r.start >= self.start else replace(r, compensation_chf=Decimal(0))
+            for r in results
+        ]
 
     async def _append(
         self, history: ConfigHistory, last: StatRow, end: datetime, now: datetime
